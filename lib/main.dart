@@ -5,8 +5,12 @@ import 'feature/recipes/domain/repositories/recipes_repository_impl.dart';
 import 'feature/recipes/presentation/bloc/recipes_bloc.dart';
 import 'feature/recipes/presentation/screen/recipes_screen.dart';
 import 'l10n/l10n_helpers.dart';
+import 'services/ad_service.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Fire-and-forget: ads must never delay app start.
+  AdService.instance.init();
   runApp(const MyApp());
 }
 

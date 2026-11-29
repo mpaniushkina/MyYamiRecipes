@@ -119,9 +119,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get holdForNewMenu => 'Hold the button to create a new menu';
 
   @override
-  String get newMenuCreated => 'New menu created';
-
-  @override
   String weekCaloriesSummary(int total, int average) {
     return 'Week total: $total kcal · average $average kcal/day';
   }
@@ -401,8 +398,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'All matching dishes are already in the menu';
 
   @override
-  String weeklyMenuFromProductsCreated(String dishes) {
-    return 'Weekly menu created from $dishes';
+  String get menuReadyOk => 'Great';
+
+  @override
+  String get finishMenu => 'Done';
+
+  @override
+  String get weeklyMenuReadyTitle => 'Your weekly menu is ready!';
+
+  @override
+  String weeklyMenuReadyContent(String dishes, String kcal) {
+    return '$dishes for 7 days, about $kcal per day. The shopping list is on the “Groceries” tab.';
+  }
+
+  @override
+  String specialMenuReadyTitle(String name) {
+    return '“$name” menu is ready!';
+  }
+
+  @override
+  String specialMenuReadyContent(String dishes, String kcal) {
+    return '$dishes · $kcal. The shopping list is on the “Groceries” tab.';
   }
 
   @override

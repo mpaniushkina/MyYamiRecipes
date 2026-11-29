@@ -296,12 +296,6 @@ abstract class AppLocalizations {
   /// **'Hold the button to create a new menu'**
   String get holdForNewMenu;
 
-  /// No description provided for @newMenuCreated.
-  ///
-  /// In en, this message translates to:
-  /// **'New menu created'**
-  String get newMenuCreated;
-
   /// No description provided for @weekCaloriesSummary.
   ///
   /// In en, this message translates to:
@@ -674,11 +668,41 @@ abstract class AppLocalizations {
   /// **'All matching dishes are already in the menu'**
   String get matchingDishesAlreadyInMenu;
 
-  /// dishes is a dishCount string
+  /// No description provided for @menuReadyOk.
   ///
   /// In en, this message translates to:
-  /// **'Weekly menu created from {dishes}'**
-  String weeklyMenuFromProductsCreated(String dishes);
+  /// **'Great'**
+  String get menuReadyOk;
+
+  /// No description provided for @finishMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get finishMenu;
+
+  /// No description provided for @weeklyMenuReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your weekly menu is ready!'**
+  String get weeklyMenuReadyTitle;
+
+  /// dishes is a dishCount string, kcal is a kcalValue string
+  ///
+  /// In en, this message translates to:
+  /// **'{dishes} for 7 days, about {kcal} per day. The shopping list is on the “Groceries” tab.'**
+  String weeklyMenuReadyContent(String dishes, String kcal);
+
+  /// No description provided for @specialMenuReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” menu is ready!'**
+  String specialMenuReadyTitle(String name);
+
+  /// dishes is a dishCount string, kcal is a kcalValue string
+  ///
+  /// In en, this message translates to:
+  /// **'{dishes} · {kcal}. The shopping list is on the “Groceries” tab.'**
+  String specialMenuReadyContent(String dishes, String kcal);
 
   /// No description provided for @replace.
   ///

@@ -119,9 +119,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get holdForNewMenu => 'Удерживайте кнопку, чтобы составить новое меню';
 
   @override
-  String get newMenuCreated => 'Новое меню составлено';
-
-  @override
   String weekCaloriesSummary(int total, int average) {
     return 'Всего за неделю: $total ккал · в среднем $average ккал/день';
   }
@@ -402,8 +399,27 @@ class AppLocalizationsRu extends AppLocalizations {
   String get matchingDishesAlreadyInMenu => 'Все подходящие блюда уже в меню';
 
   @override
-  String weeklyMenuFromProductsCreated(String dishes) {
-    return 'Меню на неделю составлено из: $dishes';
+  String get menuReadyOk => 'Отлично';
+
+  @override
+  String get finishMenu => 'Готово';
+
+  @override
+  String get weeklyMenuReadyTitle => 'Меню на неделю готово!';
+
+  @override
+  String weeklyMenuReadyContent(String dishes, String kcal) {
+    return '$dishes на 7 дней, в среднем $kcal в день. Список покупок — на вкладке «Продукты».';
+  }
+
+  @override
+  String specialMenuReadyTitle(String name) {
+    return 'Меню «$name» готово!';
+  }
+
+  @override
+  String specialMenuReadyContent(String dishes, String kcal) {
+    return '$dishes · $kcal. Список покупок — на вкладке «Продукты».';
   }
 
   @override

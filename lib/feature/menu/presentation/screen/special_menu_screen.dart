@@ -10,6 +10,7 @@ import '../../domain/ingredient_search.dart';
 import '../../domain/shopping_list.dart';
 import '../../domain/special_menu.dart';
 import '../widget/ingredient_picker_sheet.dart';
+import '../widget/menu_ready_dialog.dart';
 import '../widget/recipe_picker_sheet.dart';
 import '../widget/shopping_list_view.dart';
 import '../widget/summary_bar.dart';
@@ -166,6 +167,23 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
 
   void _clearChecked() => _update(_menu.copyWith(checkedProducts: {}));
 
+  /// "Done" action: confirms the menu is composed, may show an ad, then returns to the list.
+  Future<void> _finishMenu() async {
+    FocusScope.of(context).unfocus();
+    final dishes = _selectedRecipes;
+    final totalCalories = dishes.fold<int>(0, (s, r) => s + (r.calories ?? 0));
+    await showMenuReadyDialog(
+      context,
+      title: context.l10n.specialMenuReadyTitle(menuDisplayName(context, _menu)),
+      content: context.l10n.specialMenuReadyContent(
+        context.l10n.dishCount(dishes.length),
+        context.l10n.kcalValue(totalCalories),
+      ),
+    );
+    if (!mounted) return;
+    Navigator.pop(context);
+  }
+
   Future<void> _deleteMenu() async {
     if (!await confirmDeleteSpecialMenu(context, _menu)) return;
     if (_isPersisted) await SpecialMenuStorage.delete(_menu.id);
@@ -186,6 +204,11 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
             icon: const Icon(Icons.delete_outline),
             tooltip: context.l10n.deleteMenu,
             onPressed: _deleteMenu,
+          ),
+          IconButton(
+            icon: const Icon(Icons.check),
+            tooltip: context.l10n.finishMenu,
+            onPressed: _menu.recipeIds.isEmpty ? null : _finishMenu,
           ),
         ],
         bottom: TabBar(

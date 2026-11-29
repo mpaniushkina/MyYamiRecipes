@@ -11,6 +11,7 @@ import '../../domain/ingredient_search.dart';
 import '../../domain/shopping_list.dart';
 import '../../domain/weekly_menu.dart';
 import '../widget/ingredient_picker_sheet.dart';
+import '../widget/menu_ready_dialog.dart';
 import '../widget/recipe_picker_sheet.dart';
 import '../widget/shopping_list_view.dart';
 import '../widget/summary_bar.dart';
@@ -81,7 +82,20 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
       _checkedProducts.clear();
     });
     _save();
-    _showSnackBar(context.l10n.weeklyMenuFromProductsCreated(context.l10n.dishCount(matched.length)));
+    await _showMenuReady();
+  }
+
+  /// "Menu is ready" dialog after the whole week was (re)generated; may be followed by an ad.
+  Future<void> _showMenuReady() {
+    final weekCalories = _menu.fold<int>(0, (s, d) => s + d.totalCalories);
+    return showMenuReadyDialog(
+      context,
+      title: context.l10n.weeklyMenuReadyTitle,
+      content: context.l10n.weeklyMenuReadyContent(
+        context.l10n.dishCount(_menu.allRecipes.length),
+        context.l10n.kcalValue((weekCalories / daysInWeek).round()),
+      ),
+    );
   }
 
   Future<bool> _confirmReplaceMenu(int dishCount) async {
@@ -141,7 +155,7 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
   void _onRegenerateLongPress() {
     HapticFeedback.mediumImpact();
     _generate();
-    _showSnackBar(context.l10n.newMenuCreated);
+    _showMenuReady();
   }
 
   @override
