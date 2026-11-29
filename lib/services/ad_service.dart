@@ -17,10 +17,14 @@ class AdService {
 
   static final AdService instance = AdService._();
 
-  // TODO: replace demo units with real ones from the Yandex Advertising Network
-  // (one interstitial unit per platform) before the store release.
-  static const _androidInterstitialUnitId = 'demo-interstitial-yandex';
-  static const _iosInterstitialUnitId = 'demo-interstitial-yandex';
+  // Real interstitial units from the Yandex Advertising Network (one app per platform). Debug builds
+  // use the demo unit so development taps never count as real impressions/clicks (that can get the
+  // account banned).
+  static const _demoInterstitialUnitId = 'demo-interstitial-yandex';
+  static const _androidInterstitialUnitId =
+      kReleaseMode ? 'R-M-20537869-1' : _demoInterstitialUnitId;
+  static const _iosInterstitialUnitId =
+      kReleaseMode ? 'R-M-20537892-1' : _demoInterstitialUnitId;
 
   static const _minInterval = Duration(minutes: 3);
   static const _completionsKey = 'ad_menu_completions';

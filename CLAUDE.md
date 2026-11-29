@@ -79,7 +79,8 @@ Known quirk (both menus): checked keys of products no longer in the list stay st
 ### Other
 - `lib/core/constants/app_strings.dart` — recipe categories, category → SVG map (`assets/icons/categories/`), common strings. Note: «Закуски» has no SVG mapping (falls back to «Другое»); «Горячее» reuses main_course.svg.
 - `lib/services/` — `ocr_service.dart` (Google ML Kit), `local_recipe_parser_service.dart` (clipboard text → Recipe: first line = title, sections by headers «Ингредиенты»/«Приготовление» or heuristics; unrecognized lines go to description; if no ingredients recognized, the whole text goes to the ingredients field; covered by `test/local_recipe_parser_service_test.dart`), Groq/DeepSeek LLM parsers (currently commented out in the scan flow).
-- `lib/services/ad_service.dart` — `AdService` (Yandex Mobile Ads `yandex_mobileads`, interstitial). `init()` is called fire-and-forget from `main()`; preloads one ad. `onMenuCompleted()` is called after the menu-ready dialog closes (`lib/feature/menu/presentation/widget/menu_ready_dialog.dart`): skips the first completion ever (SharedPreferences `ad_menu_completions`), at most once per 3 min, only if an ad is preloaded, Android/iOS only. Unit ids are still the Yandex demo `demo-interstitial-yandex` (TODO: real per-platform ids before release). iOS `Info.plist` has Yandex `SKAdNetworkItems` (no ATT prompt); Android manifest declares `INTERNET` for release.
+- `lib/services/ad_service.dart` — `AdService` (Yandex Mobile Ads `yandex_mobileads`, interstitial). `init()` is called fire-and-forget from `main()`; preloads one ad. `onMenuCompleted()` is called after the menu-ready dialog closes (`lib/feature/menu/presentation/widget/menu_ready_dialog.dart`): skips the first completion ever (SharedPreferences `ad_menu_completions`), at most once per 3 min, only if an ad is preloaded, Android/iOS only. Release builds use the real units (Android `R-M-20537869-1`, iOS `R-M-20537892-1`), debug builds use the demo `demo-interstitial-yandex`. iOS `Info.plist` has Yandex `SKAdNetworkItems` (no ATT prompt); Android manifest declares `INTERNET` for release.
+- `docs/privacy-policy.html` — public privacy policy (RU + EN) for Google Play / App Store, served by GitHub Pages from `/docs`; contact myamirecipes@gmail.com. Update it when the app starts collecting or sending new data (e.g. a new SDK).
 - `lib/main.dart` — `MaterialApp` with the deepOrange theme; `RecipesScreen` also creates its own `RecipesBloc`.
 
 ## Commands
@@ -96,7 +97,7 @@ flutter test test/ingredient_parser_test.dart test/local_recipe_parser_service_t
 - Release builds use R8: `android/app/proguard-rules.pro` has `-dontwarn` rules for the optional ML Kit recognizers
   (Chinese/Devanagari/Japanese/Korean) referenced by `google_mlkit_text_recognition`; without them
   `flutter build apk --release` fails with "Missing classes detected while running R8".
-- Release is still signed with the debug key (see TODO in `android/app/build.gradle.kts`).
+- Release signing: `android/app/build.gradle.kts` reads the upload key from `android/key.properties` (gitignored; `storeFile` is relative to `android/app`); without that file release falls back to the debug key. Build for Play with `flutter build appbundle --release` (bump `version:` build number in pubspec for every upload).
 
 ## iOS
 

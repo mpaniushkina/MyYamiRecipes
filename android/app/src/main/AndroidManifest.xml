@@ -2,7 +2,7 @@
     <!-- Needed in release builds for ads (Yandex Mobile Ads); debug/profile manifests already have it. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="my_yami_recipes"
+        android:label="My Yami Recipes"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Yami Recipes Privacy Policy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Rubik:wght@500;600&display=swap">
+<style>
+  /* Layout: one readable column, sticky language switch, numbered sections (the policy is a real ordered document). */
+  :root {
+    --bg: #fbf8f6;
+    --surface: #ffffff;
+    --fg: #2a211d;
+    --muted: #6f625b;
+    --line: #eadfd8;
+    --accent: #c2410c;
+    --accent-soft: #fde7da;
+    --font-display: "Rubik", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1b1613; --surface: #241d19; --fg: #f1e9e4; --muted: #b3a59c;
+      --line: #3a2f29; --accent: #fb8a4c; --accent-soft: #3d2518; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1613; --surface: #241d19; --fg: #f1e9e4; --muted: #b3a59c;
+    --line: #3a2f29; --accent: #fb8a4c; --accent-soft: #3d2518; color-scheme: dark;
+  }
+  body { margin: 0;
+    background: var(--bg); color: var(--fg);
+    font: 16px/1.65 var(--font-body);
+  }
+  .wrap {
+    max-width: 44rem; margin: 0 auto;
+    padding-block: 2.5rem 4rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg);
+  }
+  .langs {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+    display: flex; gap: .5rem; padding-block: .75rem; background: var(--bg);
+    border-bottom: 1px solid var(--line); margin-bottom: 2rem;
+  }
+  .langs a {
+    font: 500 .85rem/1 var(--font-body); letter-spacing: .04em; text-decoration: none;
+    color: var(--muted); padding: .45rem .8rem; border-radius: 999px; border: 1px solid var(--line);
+  }
+  .langs a:hover, .langs a:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+  header .app { font: 600 .8rem/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  h1 { font: 600 clamp(1.7rem, 4vw, 2.2rem)/1.2 var(--font-display); margin: .5rem 0 .4rem; text-wrap: balance; }
+  .date { color: var(--muted); margin: 0; }
+  .summary {
+    background: var(--accent-soft); border-radius: 12px; padding: 1rem 1.25rem; margin: 1.75rem 0 2rem;
+  }
+  .summary p { margin: 0; }
+  h2 { font: 600 1.15rem/1.35 var(--font-display); margin: 2rem 0 .5rem; text-wrap: balance; }
+  h2 .n { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: .4rem; }
+  p, li { max-width: 65ch; }
+  ul { padding-left: 1.2rem; margin: .5rem 0; display: grid; gap: .3rem; }
+  a { color: var(--accent); overflow-wrap: anywhere; }
+  .contact { font-weight: 600; user-select: all; }
+  section.lang + section.lang { margin-top: 4rem; padding-top: 2.5rem; border-top: 1px solid var(--line); }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="langs" aria-label="Language">
+    <a href="#ru">Русский</a>
+    <a href="#en">English</a>
+  </nav>
+
+  <section class="lang" id="ru" lang="ru">
+    <header>
+      <div class="app">My Yami Recipes</div>
+      <h1>Политика конфиденциальности</h1>
+      <p class="date">Действует с 29 ноября 2026 г.</p>
+    </header>
+
+    <div class="summary">
+      <p>Ваши рецепты и меню хранятся только на вашем устройстве. Разработчик не собирает и не получает ваши личные данные. В приложении показывается реклама Яндекса; рекламный SDK обрабатывает технические данные устройства, как описано в разделе 4.</p>
+    </div>
+
+    <h2><span class="n">1.</span>Общие положения</h2>
+    <p>Эта политика описывает, какие данные использует мобильное приложение My Yami Recipes для Android и iOS (далее — «приложение») и как они обрабатываются. Устанавливая и используя приложение, вы соглашаетесь с этой политикой.</p>
+
+    <h2><span class="n">2.</span>Данные, которые хранятся на устройстве</h2>
+    <p>Приложение сохраняет в памяти устройства:</p>
+    <ul>
+      <li>рецепты, которые вы добавили (название, описание, ингредиенты, шаги, категория, время приготовления, калории);</li>
+      <li>меню на неделю и праздничные меню;</li>
+      <li>отметки в списке покупок.</li>
+    </ul>
+    <p>Эти данные не отправляются разработчику или третьим лицам. Регистрация и вход в аккаунт не требуются. Все данные удаляются вместе с приложением или при очистке его данных в настройках устройства.</p>
+
+    <h2><span class="n">3.</span>Фото и буфер обмена</h2>
+    <ul>
+      <li><strong>Галерея.</strong> Приложение запрашивает доступ к фото только когда вы сами выбираете скриншот рецепта. Текст на изображении распознаётся прямо на устройстве (Google ML Kit, офлайн-распознавание). Изображение никуда не отправляется и не сохраняется приложением.</li>
+      <li><strong>Камера</strong> не используется.</li>
+      <li><strong>Буфер обмена.</strong> Когда вы нажимаете кнопку добавления рецепта, приложение читает текст из буфера обмена, чтобы заполнить форму рецепта. Текст обрабатывается только на устройстве.</li>
+    </ul>
+
+    <h2><span class="n">4.</span>Реклама</h2>
+    <p>Приложение показывает рекламу с помощью Yandex Mobile Ads SDK (Рекламная сеть Яндекса). Для показа рекламы, подсчёта показов и защиты от мошенничества SDK может автоматически собирать и передавать Яндексу:</p>
+    <ul>
+      <li>рекламный идентификатор устройства (на Android — рекламный идентификатор Google) и другие идентификаторы устройства;</li>
+      <li>модель устройства, версию операционной системы, язык, часовой пояс, оператора связи;</li>
+      <li>IP-адрес и определённое по нему примерное местоположение;</li>
+      <li>сведения о показах рекламы и нажатиях на неё.</li>
+    </ul>
+    <p>Приложение не запрашивает точное местоположение и не передаёт Яндексу ваши рецепты и меню. Обработка данных рекламным SDK регулируется документами Яндекса: <a href="https://yandex.ru/legal/confidential/" target="_blank" rel="noopener">Политика конфиденциальности Яндекса</a> и <a href="https://yandex.ru/legal/mobileads_sdk_agreement/" target="_blank" rel="noopener">Условия использования Yandex Mobile Ads SDK</a>.</p>
+    <p>Вы можете ограничить персонализацию рекламы: на Android — в «Настройки → Google → Реклама» (сбросить или удалить рекламный идентификатор), на iOS — в «Настройки → Конфиденциальность и безопасность».</p>
+
+    <h2><span class="n">5.</span>Передача данных</h2>
+    <p>Разработчик не продаёт и не передаёт ваши данные третьим лицам. Единственная передача данных — технические данные, которые рекламный SDK отправляет Яндексу (раздел 4).</p>
+
+    <h2><span class="n">6.</span>Дети</h2>
+    <p>Приложение не предназначено для детей младше 13 лет, и разработчик сознательно не собирает данные детей.</p>
+
+    <h2><span class="n">7.</span>Изменения политики</h2>
+    <p>Политика может обновляться. Новая версия публикуется по этому же адресу с новой датой вступления в силу.</p>
+
+    <h2><span class="n">8.</span>Контакты</h2>
+    <p>Вопросы о конфиденциальности можно отправить разработчику по адресу: <span class="contact">myamirecipes@gmail.com</span></p>
+  </section>
+
+  <section class="lang" id="en" lang="en">
+    <header>
+      <div class="app">My Yami Recipes</div>
+      <h1>Privacy Policy</h1>
+      <p class="date">Effective November 29, 2026</p>
+    </header>
+
+    <div class="summary">
+      <p>Your recipes and menus are stored only on your device. The developer does not collect or receive your personal data. The app shows Yandex ads; the ad SDK processes technical device data as described in section 4.</p>
+    </div>
+
+    <h2><span class="n">1.</span>Scope</h2>
+    <p>This policy explains what data the My Yami Recipes mobile app for Android and iOS (the “app”) uses and how it is handled. By installing and using the app, you agree to this policy.</p>
+
+    <h2><span class="n">2.</span>Data stored on your device</h2>
+    <p>The app stores on your device:</p>
+    <ul>
+      <li>recipes you add (title, description, ingredients, steps, category, cooking time, calories);</li>
+      <li>your weekly menu and special-occasion menus;</li>
+      <li>checkmarks in your shopping lists.</li>
+    </ul>
+    <p>This data is never sent to the developer or to third parties. No registration or sign-in is required. All data is deleted when you uninstall the app or clear its data in your device settings.</p>
+
+    <h2><span class="n">3.</span>Photos and clipboard</h2>
+    <ul>
+      <li><strong>Photo library.</strong> The app asks for photo access only when you choose a recipe screenshot. Text is recognized on the device (Google ML Kit on-device recognition). The image is not uploaded or stored by the app.</li>
+      <li><strong>Camera</strong> is not used.</li>
+      <li><strong>Clipboard.</strong> When you tap the add-recipe button, the app reads text from the clipboard to prefill the recipe form. The text is processed only on the device.</li>
+    </ul>
+
+    <h2><span class="n">4.</span>Advertising</h2>
+    <p>The app shows ads using the Yandex Mobile Ads SDK (Yandex Advertising Network). To serve ads, count impressions and prevent fraud, the SDK may automatically collect and send to Yandex:</p>
+    <ul>
+      <li>your device’s advertising identifier (on Android, the Google Advertising ID) and other device identifiers;</li>
+      <li>device model, operating system version, language, time zone and mobile carrier;</li>
+      <li>IP address and the approximate location derived from it;</li>
+      <li>information about ad impressions and taps.</li>
+    </ul>
+    <p>The app does not request your precise location and does not share your recipes or menus with Yandex. Data processing by the ad SDK is governed by Yandex’s documents: <a href="https://yandex.com/legal/confidential/" target="_blank" rel="noopener">Yandex Privacy Policy</a> and <a href="https://yandex.ru/legal/mobileads_sdk_agreement/" target="_blank" rel="noopener">Yandex Mobile Ads SDK Terms of Use</a>.</p>
+    <p>You can limit ad personalization: on Android in Settings → Google → Ads (reset or delete the advertising ID), on iOS in Settings → Privacy &amp; Security.</p>
+
+    <h2><span class="n">5.</span>Data sharing</h2>
+    <p>The developer does not sell or share your data with third parties. The only data transfer is the technical data the ad SDK sends to Yandex (section 4).</p>
+
+    <h2><span class="n">6.</span>Children</h2>
+    <p>The app is not directed to children under 13, and the developer does not knowingly collect children’s data.</p>
+
+    <h2><span class="n">7.</span>Changes</h2>
+    <p>This policy may be updated. The new version will be published at this address with a new effective date.</p>
+
+    <h2><span class="n">8.</span>Contact</h2>
+    <p>Privacy questions can be sent to the developer at: <span class="contact">myamirecipes@gmail.com</span></p>
+  </section>
+</div>
+</body>
+</html>
