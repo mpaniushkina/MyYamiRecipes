@@ -1,4 +1,4 @@
-# My Yami Recipes
+# My Yummy Recipes
 
 Flutter app for storing recipes (Android-first; desktop platform folders also exist).
 UI is localized: **Russian** when the device language is Russian, **English** otherwise.
