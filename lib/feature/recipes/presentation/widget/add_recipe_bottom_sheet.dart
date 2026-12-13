@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -74,11 +76,25 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
     }).join('\n');
   }
 
+  /// Empty input is allowed (saved as 0); anything else must be a whole number.
+  String? _optionalNumberValidator(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty || int.tryParse(text) != null) return null;
+    return context.l10n.enterNumber;
+  }
+
+  int _parseOptionalInt(String text) => int.tryParse(text.trim()) ?? 0;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+        // Keep the save button above both the keyboard and the system
+        // navigation bar.
+        bottom: math.max(
+          MediaQuery.viewInsetsOf(context).bottom,
+          MediaQuery.viewPaddingOf(context).bottom,
+        ),
         left: 16,
         right: 16,
         top: 16,
@@ -143,23 +159,13 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                 controller: _timeController,
                 decoration: InputDecoration(labelText: context.l10n.cookingTimeMinutes),
                 keyboardType: TextInputType.number,
-                validator: (value) {
-                  if (value == null || int.tryParse(value) == null) {
-                    return context.l10n.enterNumber;
-                  }
-                  return null;
-                },
+                validator: _optionalNumberValidator,
               ),
               TextFormField(
                 controller: _caloriesController,
                 decoration: InputDecoration(labelText: context.l10n.caloriesKcal),
                 keyboardType: TextInputType.number,
-                validator: (value) {
-                  if (value == null || int.tryParse(value) == null) {
-                    return context.l10n.enterNumber;
-                  }
-                  return null;
-                },
+                validator: _optionalNumberValidator,
               ),
               const SizedBox(height: 24),
               ElevatedButton(
@@ -170,10 +176,10 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                           id: DateTime.now().millisecondsSinceEpoch.toString(),
                           title: _titleController.text,
                           description: _descriptionController.text,
-                          cookingTimeMinutes: int.parse(_timeController.text),
+                          cookingTimeMinutes: _parseOptionalInt(_timeController.text),
                           imageUrl: _imageUrlController.text,
                           category: _selectedCategory.toString(),
-                          calories: int.parse(_caloriesController.text),
+                          calories: _parseOptionalInt(_caloriesController.text),
                           ingredients: _ingredientsController.text
                               .split('\n')
                               .map((e) => e.trim())
@@ -188,10 +194,10 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                           id: widget.recipeToEdit!.id, // keep the original id
                           title: _titleController.text,
                           description: _descriptionController.text,
-                          cookingTimeMinutes: int.parse(_timeController.text),
+                          cookingTimeMinutes: _parseOptionalInt(_timeController.text),
                           imageUrl: _imageUrlController.text,
                           category: _selectedCategory.toString(),
-                          calories: int.parse(_caloriesController.text),
+                          calories: _parseOptionalInt(_caloriesController.text),
                           ingredients: _ingredientsController.text
                               .split('\n')
                               .map((e) => e.trim())

@@ -24,6 +24,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepOrange),
         useMaterial3: true,
+        scaffoldBackgroundColor: Colors.white,
       ),
       localizationsDelegates: const [
         AppLocalizations.delegate,

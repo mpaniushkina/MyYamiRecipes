@@ -266,12 +266,6 @@ abstract class AppLocalizations {
   /// **'Save recipe'**
   String get saveRecipe;
 
-  /// No description provided for @steps.
-  ///
-  /// In en, this message translates to:
-  /// **'Steps'**
-  String get steps;
-
   /// No description provided for @tabMenu.
   ///
   /// In en, this message translates to:
@@ -719,8 +713,14 @@ abstract class AppLocalizations {
   /// dishes is a dishCount string
   ///
   /// In en, this message translates to:
-  /// **'The current week will be replaced by a new menu from {dishes} with the selected products. Grocery checkmarks will be reset.'**
+  /// **'The current week will be replaced by a new menu from the selected dishes ({dishes}). Grocery checkmarks will be reset.'**
   String replaceWeeklyMenuContent(String dishes);
+
+  /// dishes is a dishCount string
+  ///
+  /// In en, this message translates to:
+  /// **'Found {dishes}: pick the ones for the menu'**
+  String foundDishesTitle(String dishes);
 }
 
 class _AppLocalizationsDelegate

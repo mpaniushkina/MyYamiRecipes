@@ -104,9 +104,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get saveRecipe => 'Сохранить рецепт';
 
   @override
-  String get steps => 'Шаги';
-
-  @override
   String get tabMenu => 'Меню';
 
   @override
@@ -430,6 +427,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String replaceWeeklyMenuContent(String dishes) {
-    return 'Текущая неделя будет заменена новым меню из блюд с выбранными продуктами (подходит: $dishes). Отметки в списке продуктов сбросятся.';
+    return 'Текущая неделя будет заменена новым меню из выбранных блюд ($dishes). Отметки в списке продуктов сбросятся.';
+  }
+
+  @override
+  String foundDishesTitle(String dishes) {
+    return 'Найдено $dishes: выберите блюда для меню';
   }
 }

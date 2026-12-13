@@ -104,9 +104,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveRecipe => 'Save recipe';
 
   @override
-  String get steps => 'Steps';
-
-  @override
   String get tabMenu => 'Menu';
 
   @override
@@ -429,6 +426,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String replaceWeeklyMenuContent(String dishes) {
-    return 'The current week will be replaced by a new menu from $dishes with the selected products. Grocery checkmarks will be reset.';
+    return 'The current week will be replaced by a new menu from the selected dishes ($dishes). Grocery checkmarks will be reset.';
+  }
+
+  @override
+  String foundDishesTitle(String dishes) {
+    return 'Found $dishes: pick the ones for the menu';
   }
 }

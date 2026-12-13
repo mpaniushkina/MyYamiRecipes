@@ -64,7 +64,8 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
     _save();
   }
 
-  /// Regenerates the week using only recipes that contain at least one picked product.
+  /// Regenerates the week from recipes the user hand-picks among those
+  /// that contain at least one picked product.
   Future<void> _generateFromProducts() async {
     final ingredients = await IngredientPickerSheet.pick(context, recipes: widget.recipes);
     if (ingredients == null || !mounted) return;
@@ -74,11 +75,22 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
       _showSnackBar(context.l10n.noDishesWithProducts);
       return;
     }
+
+    // Let the user choose which of the found dishes go into the menu.
+    final selectedIds = await RecipePickerSheet.pickMany(
+      context,
+      title: context.l10n.foundDishesTitle(context.l10n.dishCount(matched.length)),
+      recipes: matched,
+      requireSelection: true,
+    );
+    if (selectedIds == null || selectedIds.isEmpty || !mounted) return;
+    final selected = matched.where((r) => selectedIds.contains(r.id)).toList();
+
     // Ask before replacing a week that already has dishes.
-    if (_menu.allRecipes.isNotEmpty && !await _confirmReplaceMenu(matched.length)) return;
+    if (_menu.allRecipes.isNotEmpty && !await _confirmReplaceMenu(selected.length)) return;
     if (!mounted) return;
     setState(() {
-      _menu = _generator.generate(matched);
+      _menu = _generator.generate(selected);
       _checkedProducts.clear();
     });
     _save();

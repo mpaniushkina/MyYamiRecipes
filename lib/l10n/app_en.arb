@@ -35,7 +35,6 @@
   "enterNumber": "Enter a number",
   "caloriesKcal": "Calories (kcal)",
   "saveRecipe": "Save recipe",
-  "steps": "Steps",
 
   "tabMenu": "Menu",
   "tabGroceries": "Groceries",
@@ -138,6 +137,8 @@
   "@specialMenuReadyContent": {"description": "dishes is a dishCount string, kcal is a kcalValue string", "placeholders": {"dishes": {"type": "String"}, "kcal": {"type": "String"}}},
   "replace": "Replace",
   "replaceWeeklyMenuQuestion": "Replace the weekly menu?",
-  "replaceWeeklyMenuContent": "The current week will be replaced by a new menu from {dishes} with the selected products. Grocery checkmarks will be reset.",
-  "@replaceWeeklyMenuContent": {"description": "dishes is a dishCount string", "placeholders": {"dishes": {"type": "String"}}}
+  "replaceWeeklyMenuContent": "The current week will be replaced by a new menu from the selected dishes ({dishes}). Grocery checkmarks will be reset.",
+  "@replaceWeeklyMenuContent": {"description": "dishes is a dishCount string", "placeholders": {"dishes": {"type": "String"}}},
+  "foundDishesTitle": "Found {dishes}: pick the ones for the menu",
+  "@foundDishesTitle": {"description": "dishes is a dishCount string", "placeholders": {"dishes": {"type": "String"}}}
 }

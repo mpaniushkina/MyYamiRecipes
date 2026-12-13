@@ -127,24 +127,39 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
     ));
   }
 
-  /// Adds every recipe that contains at least one of the products the user picks.
+  /// Lets the user hand-pick, among recipes containing at least one of the
+  /// picked products (and not yet in the menu), which ones to add.
   Future<void> _addByProducts() async {
     final ingredients = await IngredientPickerSheet.pick(context, recipes: widget.recipes);
     if (ingredients == null || !mounted) return;
 
     final current = _menu.recipeIds.toSet();
-    final matched = recipesWithAnyIngredient(widget.recipes, ingredients)
+    final matched = recipesWithAnyIngredient(widget.recipes, ingredients);
+    final candidates = matched.where((r) => !current.contains(r.id)).toList()
       ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
-    final newIds = matched.map((r) => r.id).where((id) => !current.contains(id)).toList();
 
-    if (newIds.isNotEmpty) {
-      _update(_menu.copyWith(recipeIds: [..._menu.recipeIds, ...newIds]));
+    if (candidates.isEmpty) {
+      _showSnackBar(matched.isEmpty
+          ? context.l10n.noDishesWithProducts
+          : context.l10n.matchingDishesAlreadyInMenu);
+      return;
     }
-    final message = matched.isEmpty
-        ? context.l10n.noDishesWithProducts
-        : newIds.isEmpty
-            ? context.l10n.matchingDishesAlreadyInMenu
-            : context.l10n.dishesAddedToMenu(context.l10n.dishCount(newIds.length));
+
+    final selectedIds = await RecipePickerSheet.pickMany(
+      context,
+      title: context.l10n.foundDishesTitle(context.l10n.dishCount(candidates.length)),
+      recipes: candidates,
+      requireSelection: true,
+    );
+    if (selectedIds == null || selectedIds.isEmpty || !mounted) return;
+
+    // Keep the alphabetical order of the found list.
+    final newIds = candidates.map((r) => r.id).where(selectedIds.contains).toList();
+    _update(_menu.copyWith(recipeIds: [..._menu.recipeIds, ...newIds]));
+    _showSnackBar(context.l10n.dishesAddedToMenu(context.l10n.dishCount(newIds.length)));
+  }
+
+  void _showSnackBar(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));

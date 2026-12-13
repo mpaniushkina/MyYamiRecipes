@@ -148,19 +148,6 @@ class RecipeDetailScreen extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
                   ],
-                  if (recipe.steps.toString().isNotEmpty) ...[
-                    Text(
-                      context.l10n.steps,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      recipe.steps.toString(),
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  ]
                 ],
               ),
             ),

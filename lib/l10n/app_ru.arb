@@ -30,7 +30,6 @@
   "enterNumber": "Введите число",
   "caloriesKcal": "Калории (ккал)",
   "saveRecipe": "Сохранить рецепт",
-  "steps": "Шаги",
 
   "tabMenu": "Меню",
   "tabGroceries": "Продукты",
@@ -111,5 +110,6 @@
   "specialMenuReadyContent": "{dishes} · {kcal}. Список покупок — на вкладке «Продукты».",
   "replace": "Заменить",
   "replaceWeeklyMenuQuestion": "Заменить меню на неделю?",
-  "replaceWeeklyMenuContent": "Текущая неделя будет заменена новым меню из блюд с выбранными продуктами (подходит: {dishes}). Отметки в списке продуктов сбросятся."
+  "replaceWeeklyMenuContent": "Текущая неделя будет заменена новым меню из выбранных блюд ({dishes}). Отметки в списке продуктов сбросятся.",
+  "foundDishesTitle": "Найдено {dishes}: выберите блюда для меню"
 }

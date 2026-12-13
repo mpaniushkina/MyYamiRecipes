@@ -23,12 +23,17 @@ class RecipePickerSheet extends StatefulWidget {
   final bool multiSelect;
   final bool allowEmpty;
 
+  /// Multi-select only: shows a Cancel button and disables Done until
+  /// at least one recipe is selected.
+  final bool requireSelection;
+
   const RecipePickerSheet._({
     required this.title,
     required this.recipes,
     required this.initialSelectedIds,
     required this.multiSelect,
     required this.allowEmpty,
+    this.requireSelection = false,
   });
 
   static Future<RecipePickResult?> pickOne(
@@ -55,6 +60,7 @@ class RecipePickerSheet extends StatefulWidget {
     required String title,
     required List<Recipe> recipes,
     Set<String> selectedIds = const {},
+    bool requireSelection = false,
   }) {
     return _show<Set<String>>(
       context,
@@ -64,6 +70,7 @@ class RecipePickerSheet extends StatefulWidget {
         initialSelectedIds: selectedIds,
         multiSelect: true,
         allowEmpty: false,
+        requireSelection: requireSelection,
       ),
     );
   }
@@ -188,13 +195,25 @@ class _RecipePickerSheetState extends State<RecipePickerSheet> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.check),
-                    label: Text(context.l10n.doneCount(_selected.length)),
-                    onPressed: () => Navigator.pop(context, _selected),
-                  ),
+                child: Row(
+                  children: [
+                    if (widget.requireSelection) ...[
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(context.l10n.cancel),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: FilledButton.icon(
+                        icon: const Icon(Icons.check),
+                        label: Text(context.l10n.doneCount(_selected.length)),
+                        onPressed: widget.requireSelection && _selected.isEmpty
+                            ? null
+                            : () => Navigator.pop(context, _selected),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
