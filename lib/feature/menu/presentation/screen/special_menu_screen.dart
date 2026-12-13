@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
+import '../../../../services/analytics_service.dart';
 import '../../../recipes/domain/entities/recipe.dart';
 import '../../../recipes/presentation/screen/recipe_detail_screen.dart';
 import '../../data/special_menu_storage.dart';
@@ -118,6 +119,10 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
     if (selected == null) return;
 
     final current = _menu.recipeIds;
+    final addedCount = selected.where((id) => !current.contains(id)).length;
+    if (addedCount > 0) {
+      AnalyticsService.instance.specialMenuDishesAdded(mode: 'manual', count: addedCount);
+    }
     _update(_menu.copyWith(
       // Keep the existing order, append newly selected dishes at the end.
       recipeIds: [
@@ -135,6 +140,10 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
 
     final current = _menu.recipeIds.toSet();
     final matched = recipesWithAnyIngredient(widget.recipes, ingredients);
+    AnalyticsService.instance.productsPicked(
+      products: ingredients.length,
+      matched: matched.length,
+    );
     final candidates = matched.where((r) => !current.contains(r.id)).toList()
       ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 
@@ -156,6 +165,7 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
     // Keep the alphabetical order of the found list.
     final newIds = candidates.map((r) => r.id).where(selectedIds.contains).toList();
     _update(_menu.copyWith(recipeIds: [..._menu.recipeIds, ...newIds]));
+    AnalyticsService.instance.specialMenuDishesAdded(mode: 'products', count: newIds.length);
     _showSnackBar(context.l10n.dishesAddedToMenu(context.l10n.dishCount(newIds.length)));
   }
 
@@ -186,6 +196,7 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
   Future<void> _finishMenu() async {
     FocusScope.of(context).unfocus();
     final dishes = _selectedRecipes;
+    AnalyticsService.instance.specialMenuFinished(dishes: dishes.length);
     final totalCalories = dishes.fold<int>(0, (s, r) => s + (r.calories ?? 0));
     await showMenuReadyDialog(
       context,
@@ -202,6 +213,7 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
   Future<void> _deleteMenu() async {
     if (!await confirmDeleteSpecialMenu(context, _menu)) return;
     if (_isPersisted) await SpecialMenuStorage.delete(_menu.id);
+    AnalyticsService.instance.specialMenuDeleted();
     if (!mounted) return;
     Navigator.pop(context, true);
   }
@@ -366,10 +378,13 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
                 tooltip: context.l10n.removeFromMenu,
                 onPressed: () => _removeDish(recipe),
               ),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipe: recipe)),
-              ),
+              onTap: () {
+                AnalyticsService.instance.recipeOpened(source: 'special_menu');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipe: recipe)),
+                );
+              },
             ),
           ),
       ],

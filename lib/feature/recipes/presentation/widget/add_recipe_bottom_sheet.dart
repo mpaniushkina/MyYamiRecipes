@@ -9,6 +9,7 @@ import '../../domain/entities/recipe.dart';
 import '../../domain/ingredient_parser.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../bloc/recipes_bloc.dart';
+import '../../../../services/analytics_service.dart';
 
 class AddRecipeBottomSheet extends StatefulWidget {
   final Recipe? recipeToEdit;
@@ -224,6 +225,11 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                         );
 
                         context.read<RecipesBloc>().add(AddRecipeEvent(newRecipe));
+                        // A prefilled "new" recipe can only come from the clipboard parser.
+                        AnalyticsService.instance.recipeAdded(
+                          fromClipboard: widget.recipeToEdit != null,
+                          category: _selectedCategory,
+                        );
                       } else {
                         final updatedRecipe = Recipe(
                           id: widget.recipeToEdit!.id, // keep the original id
@@ -241,6 +247,7 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                           steps: widget.recipeToEdit?.steps,
                         );
                         context.read<RecipesBloc>().add(UpdateRecipeEvent(updatedRecipe));
+                        AnalyticsService.instance.recipeEdited();
                       }
                       Navigator.pop(context);
                     }

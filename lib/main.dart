@@ -7,10 +7,12 @@ import 'feature/recipes/presentation/bloc/recipes_bloc.dart';
 import 'feature/recipes/presentation/screen/recipes_screen.dart';
 import 'l10n/l10n_helpers.dart';
 import 'services/ad_service.dart';
+import 'services/analytics_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // Fire-and-forget: ads must never delay app start.
+  // Fire-and-forget: analytics and ads must never delay app start.
+  AnalyticsService.instance.init();
   AdService.instance.init();
   runApp(const MyApp());
 }

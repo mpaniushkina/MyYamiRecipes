@@ -10,6 +10,7 @@ import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../../menu/presentation/screen/special_menu_list_screen.dart';
 import '../../../menu/presentation/screen/weekly_menu_screen.dart';
+import '../../../../services/analytics_service.dart';
 import '../../../../services/local_recipe_parser_service.dart';
 import '../../../../services/ocr_service.dart';
 import '../../domain/entities/recipe.dart';
@@ -298,6 +299,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                   ),
                   selected: isSelected,
                   onSelected: (selected) {
+                    AnalyticsService.instance.categoryFilterSelected(categoryName);
                     context.read<RecipesBloc>().add(
                       FilterRecipesEvent(category: categoryName),
                     );
@@ -332,6 +334,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
           (r) => r.id == recipe.id,
         );
         bloc.add(DeleteRecipeEvent(recipe.id));
+        AnalyticsService.instance.recipeDeleted();
 
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -343,12 +346,15 @@ class _RecipesScreenState extends State<RecipesScreen> {
               persist: false,
               action: SnackBarAction(
                 label: context.l10n.undo,
-                onPressed: () => bloc.add(
-                  RestoreRecipeEvent(
-                    recipe,
-                    originalIndex < 0 ? 0 : originalIndex,
-                  ),
-                ),
+                onPressed: () {
+                  bloc.add(
+                    RestoreRecipeEvent(
+                      recipe,
+                      originalIndex < 0 ? 0 : originalIndex,
+                    ),
+                  );
+                  AnalyticsService.instance.recipeDeleteUndone();
+                },
               ),
             ),
           );
@@ -356,6 +362,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
       child: _RecipeCard(
         recipe: recipe,
         onTap: () {
+          AnalyticsService.instance.recipeOpened(source: 'recipes');
           Navigator.push(
             context,
             MaterialPageRoute(

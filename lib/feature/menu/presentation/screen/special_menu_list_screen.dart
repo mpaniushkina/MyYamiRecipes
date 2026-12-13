@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
+import '../../../../services/analytics_service.dart';
 import '../../../recipes/domain/entities/recipe.dart';
 import '../../data/special_menu_storage.dart';
 import '../../domain/special_menu.dart';
@@ -33,6 +34,7 @@ class _SpecialMenuListScreenState extends State<SpecialMenuListScreen> {
   @override
   void initState() {
     super.initState();
+    AnalyticsService.instance.specialMenusOpened();
     _reload();
   }
 
@@ -75,6 +77,7 @@ class _SpecialMenuListScreenState extends State<SpecialMenuListScreen> {
   Future<void> _deleteMenu(SpecialMenu menu) async {
     if (!await confirmDeleteSpecialMenu(context, menu)) return;
     await SpecialMenuStorage.delete(menu.id);
+    AnalyticsService.instance.specialMenuDeleted();
     await _reload();
     if (mounted) _showSnackBar(context.l10n.menuDeleted);
   }

@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yandex_mobileads/mobile_ads.dart';
 
+import 'analytics_service.dart';
+
 /// Interstitial ads (Yandex Mobile Ads), shown after the user finishes a menu.
 ///
 /// Rules that keep ads from being annoying:
@@ -90,7 +92,10 @@ class AdService {
 
     await ad.setAdEventListener(
       eventListener: InterstitialAdEventListener(
-        onAdShown: () => _lastShownAt = DateTime.now(),
+        onAdShown: () {
+          _lastShownAt = DateTime.now();
+          AnalyticsService.instance.interstitialShown();
+        },
         onAdDismissed: complete,
         onAdFailedToShow: (error) {
           debugPrint('AdService: failed to show interstitial: ${error.description}');

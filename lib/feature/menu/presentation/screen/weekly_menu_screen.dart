@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
+import '../../../../services/analytics_service.dart';
 import '../../../recipes/domain/entities/recipe.dart';
 import '../../../recipes/presentation/screen/recipe_detail_screen.dart';
 import '../../data/weekly_menu_storage.dart';
@@ -34,6 +35,7 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
   @override
   void initState() {
     super.initState();
+    AnalyticsService.instance.weeklyMenuOpened();
     _loadMenu();
   }
 
@@ -43,6 +45,10 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
 
     if (saved == null) {
       _generate();
+      AnalyticsService.instance.weeklyMenuGenerated(
+        mode: 'first_open',
+        dishes: _menu.allRecipes.length,
+      );
     } else {
       setState(() {
         _menu = saved.menu;
@@ -71,6 +77,10 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
     if (ingredients == null || !mounted) return;
 
     final matched = recipesWithAnyIngredient(widget.recipes, ingredients);
+    AnalyticsService.instance.productsPicked(
+      products: ingredients.length,
+      matched: matched.length,
+    );
     if (matched.isEmpty) {
       _showSnackBar(context.l10n.noDishesWithProducts);
       return;
@@ -94,6 +104,10 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
       _checkedProducts.clear();
     });
     _save();
+    AnalyticsService.instance.weeklyMenuGenerated(
+      mode: 'products',
+      dishes: selected.length,
+    );
     await _showMenuReady();
   }
 
@@ -167,6 +181,10 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
   void _onRegenerateLongPress() {
     HapticFeedback.mediumImpact();
     _generate();
+    AnalyticsService.instance.weeklyMenuGenerated(
+      mode: 'random',
+      dishes: _menu.allRecipes.length,
+    );
     _showMenuReady();
   }
 
@@ -303,11 +321,14 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: context.l10n.replaceRandom,
-            onPressed: () => _setMeal(
-              dayIndex,
-              type,
-              _generator.randomFor(type, widget.recipes, except: recipe),
-            ),
+            onPressed: () {
+              _setMeal(
+                dayIndex,
+                type,
+                _generator.randomFor(type, widget.recipes, except: recipe),
+              );
+              AnalyticsService.instance.weeklyMealReplaced(mode: 'random');
+            },
           ),
           IconButton(
             icon: const Icon(Icons.edit),
@@ -318,10 +339,13 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
       ),
       onTap: recipe == null
           ? () => _pickRecipe(context, dayIndex, type)
-          : () => Navigator.push(
+          : () {
+              AnalyticsService.instance.recipeOpened(source: 'weekly_menu');
+              Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipe: recipe)),
-              ),
+              );
+            },
     );
   }
 
@@ -341,7 +365,10 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
       selectedId: current?.id,
     );
 
-    if (result != null) _setMeal(dayIndex, type, result.recipe);
+    if (result != null) {
+      _setMeal(dayIndex, type, result.recipe);
+      AnalyticsService.instance.weeklyMealReplaced(mode: 'manual');
+    }
   }
 
   // ---------------- Shopping list ----------------
