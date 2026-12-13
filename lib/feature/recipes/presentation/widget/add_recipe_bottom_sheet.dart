@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/common_widgets.dart';
 import '../../domain/entities/recipe.dart';
 import '../../domain/ingredient_parser.dart';
 import '../../../../l10n/l10n_helpers.dart';
@@ -27,7 +29,10 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
   final _imageUrlController = TextEditingController();
   final _ingredientsController = TextEditingController();
   final _caloriesController = TextEditingController();
-  String? _selectedCategory;
+  /// Stored value used when no (or an unknown) category is chosen.
+  static const _defaultCategory = 'Другое';
+
+  String _selectedCategory = _defaultCategory;
 
   @override
   void dispose() {
@@ -45,14 +50,15 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
     super.initState();
     if (widget.recipeToEdit != null) {
       _titleController.text = widget.recipeToEdit!.title;
-      _descriptionController.text = widget.recipeToEdit!.description.toString();
+      // `?? ''` so a missing value doesn't show up as the text "null".
+      _descriptionController.text = widget.recipeToEdit!.description ?? '';
       _timeController.text = (widget.recipeToEdit!.cookingTimeMinutes ?? 0).toString();
-      _imageUrlController.text = widget.recipeToEdit!.imageUrl.toString();
+      _imageUrlController.text = widget.recipeToEdit!.imageUrl ?? '';
       _caloriesController.text = (widget.recipeToEdit!.calories ?? 0).toString();
       final existingCategory = widget.recipeToEdit?.category;
-      _selectedCategory = (existingCategory != null && AppStrings.recipeCategories.contains(existingCategory))
-          ? existingCategory
-          : AppStrings.recipeCategories.first;
+      if (existingCategory != null && AppStrings.recipeCategories.contains(existingCategory)) {
+        _selectedCategory = existingCategory;
+      }
     }
   }
 
@@ -85,6 +91,9 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
 
   int _parseOptionalInt(String text) => int.tryParse(text.trim()) ?? 0;
 
+  /// Same condition the save button uses to decide between add and update.
+  bool get _isEditing => widget.recipeToEdit != null && widget.createNewRecipe != true;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -95,9 +104,8 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
           MediaQuery.viewInsetsOf(context).bottom,
           MediaQuery.viewPaddingOf(context).bottom,
         ),
-        left: 16,
-        right: 16,
-        top: 16,
+        left: 20,
+        right: 20,
       ),
       child: SingleChildScrollView(
         child: Form(
@@ -107,27 +115,30 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                context.l10n.newRecipe,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
+                _isEditing ? context.l10n.editRecipe : context.l10n.newRecipe,
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               TextFormField(
+                onTapOutside: hideKeyboard,
                 controller: _titleController,
-                decoration: InputDecoration(labelText: context.l10n.dishTitle),
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: context.l10n.dishTitle,
+                  prefixIcon: const Icon(Icons.restaurant),
+                ),
                 validator: (value) => value == null || value.isEmpty ? context.l10n.enterTitle : null,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _selectedCategory,
-                dropdownColor: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(AppTheme.radiusM),
                 decoration: InputDecoration(
                   labelText: context.l10n.category,
-                  border: const OutlineInputBorder(),
-                  filled: true,
-                  fillColor: Theme.of(context).colorScheme.surface,
+                  prefixIcon: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: CategoryAvatar(category: _selectedCategory, size: 32),
+                  ),
                 ),
                 items: AppStrings.recipeCategories.map((String category) {
                   return DropdownMenuItem<String>(
@@ -138,37 +149,61 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                 }).toList(),
                 onChanged: (String? newValue) {
                   setState(() {
-                    _selectedCategory = newValue;
+                    _selectedCategory = newValue ?? _defaultCategory;
                   });
                 },
               ),
               const SizedBox(height: 12),
               TextFormField(
-                controller: _descriptionController,
-                decoration: InputDecoration(labelText: context.l10n.description),
-                maxLines: 3,
+                onTapOutside: hideKeyboard,
+                controller: _timeController,
+                decoration: InputDecoration(
+                  labelText: context.l10n.cookingTimeMinutes,
+                  prefixIcon: const Icon(Icons.schedule),
+                ),
+                keyboardType: TextInputType.number,
+                validator: _optionalNumberValidator,
               ),
               const SizedBox(height: 12),
               TextFormField(
+                onTapOutside: hideKeyboard,
+                controller: _caloriesController,
+                decoration: InputDecoration(
+                  labelText: context.l10n.caloriesKcal,
+                  prefixIcon: const Icon(Icons.local_fire_department, color: Colors.deepOrange),
+                ),
+                keyboardType: TextInputType.number,
+                validator: _optionalNumberValidator,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                onTapOutside: hideKeyboard,
                 controller: _ingredientsController,
-                decoration: InputDecoration(labelText: context.l10n.ingredients),
+                decoration: InputDecoration(
+                  labelText: context.l10n.ingredients,
+                  helperText: context.l10n.ingredientsHint,
+                  helperMaxLines: 2,
+                  alignLabelWithHint: true,
+                ),
+                minLines: 4,
                 maxLines: 10,
               ),
               const SizedBox(height: 12),
               TextFormField(
-                controller: _timeController,
-                decoration: InputDecoration(labelText: context.l10n.cookingTimeMinutes),
-                keyboardType: TextInputType.number,
-                validator: _optionalNumberValidator,
+                onTapOutside: hideKeyboard,
+                controller: _descriptionController,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: context.l10n.description,
+                  alignLabelWithHint: true,
+                ),
+                minLines: 3,
+                maxLines: 8,
               ),
-              TextFormField(
-                controller: _caloriesController,
-                decoration: InputDecoration(labelText: context.l10n.caloriesKcal),
-                keyboardType: TextInputType.number,
-                validator: _optionalNumberValidator,
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                  icon: const Icon(Icons.check),
+                  label: Text(context.l10n.saveRecipe),
                   onPressed: () {
                     if (_formKey.currentState!.validate()) {
                       if (widget.createNewRecipe == true || widget.recipeToEdit == null) {
@@ -178,7 +213,7 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                           description: _descriptionController.text,
                           cookingTimeMinutes: _parseOptionalInt(_timeController.text),
                           imageUrl: _imageUrlController.text,
-                          category: _selectedCategory.toString(),
+                          category: _selectedCategory,
                           calories: _parseOptionalInt(_caloriesController.text),
                           ingredients: _ingredientsController.text
                               .split('\n')
@@ -196,7 +231,7 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                           description: _descriptionController.text,
                           cookingTimeMinutes: _parseOptionalInt(_timeController.text),
                           imageUrl: _imageUrlController.text,
-                          category: _selectedCategory.toString(),
+                          category: _selectedCategory,
                           calories: _parseOptionalInt(_caloriesController.text),
                           ingredients: _ingredientsController.text
                               .split('\n')
@@ -210,7 +245,6 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                       Navigator.pop(context);
                     }
                   },
-                child: Text(context.l10n.saveRecipe),
               ),
               const SizedBox(height: 16),
             ],

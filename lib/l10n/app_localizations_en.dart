@@ -433,4 +433,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String foundDishesTitle(String dishes) {
     return 'Found $dishes: pick the ones for the menu';
   }
+
+  @override
+  String recipeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipes',
+      one: '1 recipe',
+      zero: 'No recipes yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get editRecipe => 'Edit recipe';
+
+  @override
+  String get ingredientsHint => 'One ingredient per line, e.g. Flour — 200 g';
 }

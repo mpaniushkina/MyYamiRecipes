@@ -11,13 +11,17 @@ UI is localized: **Russian** when the device language is Russian, **English** ot
   `@key` placeholder metadata) and `lib/l10n/app_ru.arb`, then use `context.l10n.key`
   (`import '.../l10n/l10n_helpers.dart'`). `flutter pub get` / build regenerates `app_localizations*.dart`.
   Avoid ARB keys that clash with helper methods in `l10n_helpers.dart`.
-- Follow the existing color scheme: `ColorScheme.fromSeed(seedColor: Colors.deepOrange)`, Material 3.
-  - Screen background: white (`scaffoldBackgroundColor: Colors.white` in `main.dart`)
-  - AppBar: `backgroundColor: Theme.of(context).colorScheme.inversePrimary`
-  - Section headers: `primaryContainer` / `onPrimaryContainer`; accents: `primary`
-  - Calorie icon: `Icons.local_fire_department`, `Colors.deepOrange`
-  - Search fields: `OutlineInputBorder(borderRadius: 12)`, `filled: true`, `fillColor: colorScheme.surface`, `prefixIcon: Icon(Icons.search)`
-  - List items: `Card` with `margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8)` + `ListTile`; leading = category SVG via `AppStrings.getSvgAssetForCategory`
+- Design lives in `lib/core/theme/app_theme.dart` (`AppTheme.light()`, Material 3, seed `Colors.deepOrange`):
+  white background and AppBars, flat white cards with a hairline border (`AppTheme.cardBorder`) and radius 24,
+  filled inputs without outlines (`AppTheme.softFill`, radius 16), pill chips (selected = `primary`, no checkmark),
+  52-px rounded Filled/Outlined buttons, floating SnackBars, white bottom sheets with drag handle.
+  **Don't restyle widgets locally** (no AppBar colors, `OutlineInputBorder`, `fillColor`, card margins) — rely on the theme.
+  - Shared widgets in `lib/core/widgets/common_widgets.dart`: `CategoryAvatar` (category SVG on a pastel tile from
+    `CategoryColors.tint(category)`; use it wherever a recipe is shown), `InfoPill` / `CaloriesPill`, `EmptyState`, `SectionHeader`.
+  - Calorie icon: `Icons.local_fire_department`, `Colors.deepOrange`. Accents: `primary`.
+  - Search fields: `hintText` + `prefixIcon: Icon(Icons.search)` + a clear (×) `suffixIcon` while non-empty.
+  - Every `TextField`/`TextFormField` gets `onTapOutside: hideKeyboard` (from `common_widgets.dart`) so a tap outside hides the keyboard.
+  - Zero time/calories mean "not specified": list cards hide such pills.
 - Guard `BuildContext` usage after `await` with `if (!mounted) return;`.
 - Run `flutter analyze <paths>` after changes; keep changed files free of issues.
 
@@ -31,8 +35,9 @@ Feature-first, loosely clean-architecture, under `lib/feature/<feature>/{data,do
 - `data/models/recipe_model.dart` — JSON model, `toEntity()` / `fromEntity()`. `IngredientModel.toEntity()` migrates legacy ingredients (whole line in `name`, empty amount/unit) via `IngredientParser`. `fromJson` reads `cookingTimeMinutes` (local) or `prepTimeMinutes` (remote/LLM); `toJson` writes `calories`.
 - `domain/repositories/recipes_repository_impl.dart` — **singleton** with in-memory cache, persisted via `lib/services/recipe_local_storage.dart` (SharedPreferences key `saved_recipes_list`).
 - `presentation/bloc/` — `RecipesBloc` (events: Load/Add/Delete/Restore/Update/Filter; `_applyCurrentFilters()` re-applies state filters after delete/restore; state holds `allRecipes`, `filteredRecipes`, search/category/maxCalories filters).
-- `presentation/screen/recipes_screen.dart` — main screen. AppBar actions: weekly menu, special menu, OCR scan, add recipe (`Icons.add_box`: prefilled from clipboard text via `LocalRecipeParserService` if present, otherwise an empty `AddRecipeBottomSheet`). Body: search, calorie slider, category chips, swipe-to-delete list (SnackBar «Отменить» for 5 s → `RestoreRecipeEvent` puts the recipe back at its old index; note `persist: false` is required, SnackBars with an action persist by default in this Flutter version), long-press to edit. The FAB is currently commented out (replaced by the `add_box` action).
-- `presentation/screen/recipe_detail_screen.dart`, `presentation/widget/add_recipe_bottom_sheet.dart`.
+- `presentation/screen/recipes_screen.dart` — main screen, a `CustomScrollView`: pinned AppBar «Рецепты» + recipe count; two `_QuickActionCard`s (weekly menu, special menus); search; calorie filter panel (slider kept ~32 px from screen edges so the system back gesture doesn't steal drags); category chips with SVG avatars; swipe-to-delete list of `_RecipeCard`s (SnackBar «Отменить» for 5 s → `RestoreRecipeEvent` puts the recipe back at its old index; note `persist: false` is required, SnackBars with an action persist by default in this Flutter version), long-press to edit. Extended FAB «Добавить рецепт»: prefilled from clipboard text via `LocalRecipeParserService` if present, otherwise an empty `AddRecipeBottomSheet`. OCR scan (`_handleScanScreenshot`) is not wired to the UI.
+- `presentation/screen/recipe_detail_screen.dart` — collapsing header tinted by category with the big SVG, rounded white sheet: category, title, time/kcal tiles, bordered ingredients list, description.
+- `presentation/widget/add_recipe_bottom_sheet.dart` — title «Новый рецепт» / «Редактировать рецепт»; fields: title, category (with `CategoryAvatar`), time, calories (both optional → 0), ingredients (one per line), description.
 
 ### menu (`lib/feature/menu`) — weekly meal plan + special-occasion menu
 Both menus are opened from the main AppBar with `_recipesBloc.state.allRecipes`, store **recipe ids only**
@@ -43,7 +48,7 @@ Shared code:
 - `domain/shopping_list.dart` — `ShoppingItem` (`key`, `amountLabel`), `shoppingKey()`, `buildShoppingList(Iterable<Recipe>)`: first converts кг/мг → г and л → мл via `toBaseUnit()` (numbers, fractions, ranges), then groups by lowercase name+unit, sums numeric amounts incl. `0,5` and `1/2`; non-numeric amounts are joined with ` + `.
 - `presentation/widget/recipe_picker_sheet.dart` — `RecipePickerSheet.pickOne()` (single choice, optional «Без блюда», returns `RecipePickResult`) and `.pickMany()` (checkbox multi-select + «Готово (N)», returns the full `Set<String>` of selected ids). Both have title search and lift above the keyboard.
 - `presentation/widget/shopping_list_view.dart` — `ShoppingListView`: «Куплено N из M» + progress; unchecked items on top, checked ones move to the «Куплено (N)» section at the bottom (with «Сбросить»).
-- `presentation/widget/summary_bar.dart` — `SummaryBar`.
+- `presentation/widget/summary_bar.dart` — `SummaryBar` (soft panel with an icon, top of menu tabs).
 
 Weekly menu (AppBar icon `restaurant_menu`):
 - `domain/weekly_menu.dart`

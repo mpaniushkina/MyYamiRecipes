@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../domain/entities/recipe.dart';
 
@@ -11,148 +12,204 @@ class RecipeDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final tint = CategoryColors.tint(recipe.category);
+    final description = recipe.description?.trim() ?? '';
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(recipe.title),
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 110,
-              width: double.infinity,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.transparent,
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(24),
-                  ),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SvgPicture.asset(
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 220,
+            backgroundColor: tint,
+            flexibleSpace: FlexibleSpaceBar(
+              background: ColoredBox(
+                color: tint,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, kToolbarHeight, 0, 32),
+                    child: SvgPicture.asset(
                       AppStrings.getSvgAssetForCategory(recipe.category),
-                      width: 100,
-                      height: 100,
                     ),
-                    Positioned(
-                      top: 16,
-                      right: 16,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.local_fire_department,
-                              color: Colors.orangeAccent,
-                              size: 16,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              context.l10n.kcalValue(recipe.calories ?? 0),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16.0),
+          ),
+          SliverToBoxAdapter(
+            child: Container(
+              // Rounded white sheet overlapping the colored header.
+              transform: Matrix4.translationValues(0, -24, 0),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    context.l10n.categoryLabel(recipe.category),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                    context.l10n.categoryLabel(recipe.category).toUpperCase(),
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
+                  Text(recipe.title, style: textTheme.headlineSmall),
+                  const SizedBox(height: 16),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text(
-                          recipe.title,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        child: _StatTile(
+                          icon: Icons.schedule,
+                          iconColor: colorScheme.primary,
+                          value: context.l10n.minutesValue(recipe.cookingTimeMinutes ?? 0),
                         ),
                       ),
-                      Chip(
-                        avatar: const Icon(Icons.timer, size: 18),
-                        label: Text(context.l10n.minutesValue(recipe.cookingTimeMinutes ?? 0)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _StatTile(
+                          icon: Icons.local_fire_department,
+                          iconColor: Colors.deepOrange,
+                          value: context.l10n.kcalValue(recipe.calories ?? 0),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    context.l10n.ingredients,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  // Product name on the left, quantity on the right.
-                  for (final ingredient in recipe.ingredients)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              ingredient.name,
-                              style: Theme.of(context).textTheme.bodyLarge,
+                  if (recipe.ingredients.isNotEmpty) ...[
+                    const SizedBox(height: 28),
+                    Row(
+                      children: [
+                        Text(context.l10n.ingredients, style: textTheme.titleLarge),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '${recipe.ingredients.length}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: colorScheme.onPrimaryContainer,
                             ),
                           ),
-                          if (context.l10n.quantity(ingredient.amount, ingredient.unit).isNotEmpty) ...[
-                            const SizedBox(width: 12),
-                            Text(
-                              context.l10n.quantity(ingredient.amount, ingredient.unit),
-                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: AppTheme.cardBorder),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusL),
+                      ),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < recipe.ingredients.length; i++) ...[
+                            if (i > 0) const Divider(indent: 16, endIndent: 16),
+                            _IngredientRow(ingredient: recipe.ingredients[i]),
                           ],
                         ],
                       ),
                     ),
-                  const SizedBox(height: 16),
-                  if (recipe.description.toString().isNotEmpty) ...[
+                  ],
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 28),
+                    Text(context.l10n.description, style: textTheme.titleLarge),
+                    const SizedBox(height: 12),
                     Text(
-                      context.l10n.description,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      recipe.description.toString(),
-                      style: Theme.of(context).textTheme.bodyLarge,
+                      description,
+                      style: textTheme.bodyLarge?.copyWith(height: 1.5),
                     ),
                   ],
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Soft tile with an icon and a value (cooking time, calories).
+class _StatTile extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+
+  const _StatTile({required this.icon, required this.iconColor, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppTheme.softFill,
+        borderRadius: BorderRadius.circular(AppTheme.radiusM),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: iconColor, size: 22),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Product name on the left, quantity on the right.
+class _IngredientRow extends StatelessWidget {
+  final IngredientEntity ingredient;
+
+  const _IngredientRow({required this.ingredient});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final quantity = context.l10n.quantity(ingredient.amount, ingredient.unit);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 7),
+            child: Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: colorScheme.primary, shape: BoxShape.circle),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(ingredient.name, style: Theme.of(context).textTheme.bodyLarge),
+          ),
+          if (quantity.isNotEmpty) ...[
+            const SizedBox(width: 12),
+            Text(
+              quantity,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

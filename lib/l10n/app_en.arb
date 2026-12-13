@@ -140,5 +140,9 @@
   "replaceWeeklyMenuContent": "The current week will be replaced by a new menu from the selected dishes ({dishes}). Grocery checkmarks will be reset.",
   "@replaceWeeklyMenuContent": {"description": "dishes is a dishCount string", "placeholders": {"dishes": {"type": "String"}}},
   "foundDishesTitle": "Found {dishes}: pick the ones for the menu",
-  "@foundDishesTitle": {"description": "dishes is a dishCount string", "placeholders": {"dishes": {"type": "String"}}}
+  "@foundDishesTitle": {"description": "dishes is a dishCount string", "placeholders": {"dishes": {"type": "String"}}},
+  "recipeCount": "{count, plural, =0{No recipes yet} =1{1 recipe} other{{count} recipes}}",
+  "@recipeCount": {"placeholders": {"count": {"type": "int"}}},
+  "editRecipe": "Edit recipe",
+  "ingredientsHint": "One ingredient per line, e.g. Flour — 200 g"
 }

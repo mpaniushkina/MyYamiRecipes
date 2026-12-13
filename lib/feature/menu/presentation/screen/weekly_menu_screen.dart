@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/svg.dart';
 
-import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../../recipes/domain/entities/recipe.dart';
 import '../../../recipes/presentation/screen/recipe_detail_screen.dart';
@@ -172,14 +172,12 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.l10n.weeklyMenu),
-          backgroundColor: colorScheme.inversePrimary,
           actions: [
             IconButton(
               icon: const Icon(Icons.shopping_basket_outlined),
@@ -232,39 +230,33 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
 
   Widget _buildDayCard(BuildContext context, int dayIndex) {
     final day = _menu[dayIndex];
-    final colorScheme = Theme.of(context).colorScheme;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            color: colorScheme.primaryContainer,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                Text(
-                  context.l10n.weekDay(dayIndex),
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: colorScheme.onPrimaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.l10n.weekDay(dayIndex),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
                   ),
-                ),
-                const Spacer(),
-                const Icon(Icons.local_fire_department, size: 16, color: Colors.deepOrange),
-                const SizedBox(width: 4),
-                Text(
-                  context.l10n.kcalValue(day.totalCalories),
-                  style: TextStyle(color: colorScheme.onPrimaryContainer),
-                ),
-              ],
+                  CaloriesPill(text: context.l10n.kcalValue(day.totalCalories)),
+                ],
+              ),
             ),
-          ),
-          for (final type in MealType.values) _buildMealTile(context, dayIndex, type),
-        ],
+            for (final type in MealType.values) _buildMealTile(context, dayIndex, type),
+          ],
+        ),
       ),
     );
   }
@@ -274,22 +266,26 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return ListTile(
+      contentPadding: const EdgeInsets.only(left: 16, right: 4),
       leading: recipe == null
-          ? CircleAvatar(
-              backgroundColor: colorScheme.surfaceContainerHighest,
-              child: const Icon(Icons.no_meals),
-            )
-          : ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: SvgPicture.asset(
-                AppStrings.getSvgAssetForCategory(recipe.category),
-                width: 40,
-                height: 40,
+          ? Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppTheme.softFill,
+                borderRadius: BorderRadius.circular(13),
               ),
-            ),
+              child: Icon(Icons.no_meals, color: colorScheme.outline, size: 22),
+            )
+          : CategoryAvatar(category: recipe.category, size: 44),
       title: Text(
-        context.l10n.mealTitle(type),
-        style: TextStyle(fontSize: 12, color: colorScheme.primary, fontWeight: FontWeight.w600),
+        context.l10n.mealTitle(type).toUpperCase(),
+        style: TextStyle(
+          fontSize: 11,
+          letterSpacing: 0.8,
+          color: colorScheme.primary,
+          fontWeight: FontWeight.w800,
+        ),
       ),
       subtitle: Text(
         recipe?.title ?? context.l10n.notSelected,
@@ -409,19 +405,9 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.restaurant_menu, size: 64, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 16),
-            Text(
-              context.l10n.addRecipesForWeeklyMenu,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+      child: EmptyState(
+        icon: Icons.restaurant_menu,
+        text: context.l10n.addRecipesForWeeklyMenu,
       ),
     );
   }

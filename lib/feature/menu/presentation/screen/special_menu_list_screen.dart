@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../../recipes/domain/entities/recipe.dart';
 import '../../data/special_menu_storage.dart';
@@ -84,7 +86,6 @@ class _SpecialMenuListScreenState extends State<SpecialMenuListScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.specialMenus),
-        backgroundColor: colorScheme.inversePrimary,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -117,8 +118,9 @@ class _SpecialMenuListScreenState extends State<SpecialMenuListScreen> {
   Widget _buildLimitHint(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       color: colorScheme.secondaryContainer,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusM)),
       child: ListTile(
         leading: Icon(Icons.info_outline, color: colorScheme.onSecondaryContainer),
         title: Text(
@@ -135,53 +137,80 @@ class _SpecialMenuListScreenState extends State<SpecialMenuListScreen> {
     final calories = dishes.fold<int>(0, (s, r) => s + (r.calories ?? 0));
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-        leading: CircleAvatar(
-          backgroundColor: colorScheme.primaryContainer,
-          child: Icon(Icons.celebration, color: colorScheme.onPrimaryContainer),
-        ),
-        title: Text(
-          menuDisplayName(context, menu),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text(
-          dishes.isEmpty
-              ? context.l10n.noDishes
-              : '${context.l10n.dishCount(dishes.length)} · ${context.l10n.kcalValue(calories)}\n'
-                  '${dishes.map((r) => r.title).join(', ')}',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        isThreeLine: dishes.isNotEmpty,
-        trailing: IconButton(
-          icon: const Icon(Icons.delete_outline),
-          tooltip: context.l10n.deleteMenu,
-          onPressed: () => _deleteMenu(menu),
-        ),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: InkWell(
         onTap: () => _openMenu(menu),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFCE3EE),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(Icons.celebration, color: Color(0xFFD81B60)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      menuDisplayName(context, menu),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    if (dishes.isEmpty)
+                      Text(
+                        context.l10n.noDishes,
+                        style: TextStyle(color: colorScheme.onSurfaceVariant),
+                      )
+                    else ...[
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          InfoPill(
+                            icon: Icons.restaurant,
+                            text: context.l10n.dishCount(dishes.length),
+                          ),
+                          CaloriesPill(text: context.l10n.kcalValue(calories)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        dishes.map((r) => r.title).join(', '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: colorScheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: context.l10n.deleteMenu,
+                onPressed: () => _deleteMenu(menu),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildEmpty(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.celebration, size: 64, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 16),
-            Text(
-              context.l10n.noSpecialMenus(SpecialMenuStorage.maxMenus),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+      child: EmptyState(
+        icon: Icons.celebration,
+        text: context.l10n.noSpecialMenus(SpecialMenuStorage.maxMenus),
       ),
     );
   }

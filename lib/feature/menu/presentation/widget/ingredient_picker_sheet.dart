@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../../recipes/domain/entities/recipe.dart';
 import '../../domain/ingredient_search.dart';
@@ -78,19 +79,22 @@ class _IngredientPickerSheetState extends State<IngredientPickerSheet> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-            child: Text(context.l10n.menuFromProducts, style: Theme.of(context).textTheme.titleMedium),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(context.l10n.menuFromProducts, style: Theme.of(context).textTheme.titleLarge),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
               context.l10n.menuFromProductsHint(maxMenuIngredients),
-              textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: TextField(
+              onTapOutside: hideKeyboard,
               controller: _searchController,
               enabled: !_isFull,
               textCapitalization: TextCapitalization.sentences,
@@ -100,17 +104,28 @@ class _IngredientPickerSheetState extends State<IngredientPickerSheet> {
                     ? context.l10n.ingredientLimitReached(maxMenuIngredients)
                     : context.l10n.searchByIngredient,
                 prefixIcon: const Icon(Icons.search),
-                // Lets the user add a typed product even if it isn't an exact ingredient name.
-                suffixIcon: _query.trim().isEmpty
+                suffixIcon: _query.isEmpty
                     ? null
-                    : IconButton(
-                        icon: const Icon(Icons.add),
-                        tooltip: context.l10n.addIngredient,
-                        onPressed: () => _add(_query),
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Lets the user add a typed product even if it isn't an exact ingredient name.
+                          if (_query.trim().isNotEmpty)
+                            IconButton(
+                              icon: const Icon(Icons.add),
+                              tooltip: context.l10n.addIngredient,
+                              onPressed: () => _add(_query),
+                            ),
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            tooltip: context.l10n.clear,
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
+                        ],
                       ),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                filled: true,
-                fillColor: colorScheme.surface,
               ),
               onChanged: (value) => setState(() => _query = value),
               onSubmitted: _add,

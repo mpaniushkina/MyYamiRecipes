@@ -111,5 +111,8 @@
   "replace": "Заменить",
   "replaceWeeklyMenuQuestion": "Заменить меню на неделю?",
   "replaceWeeklyMenuContent": "Текущая неделя будет заменена новым меню из выбранных блюд ({dishes}). Отметки в списке продуктов сбросятся.",
-  "foundDishesTitle": "Найдено {dishes}: выберите блюда для меню"
+  "foundDishesTitle": "Найдено {dishes}: выберите блюда для меню",
+  "recipeCount": "{count, plural, =0{Пока нет рецептов} one{{count} рецепт} few{{count} рецепта} many{{count} рецептов} other{{count} рецепта}}",
+  "editRecipe": "Редактировать рецепт",
+  "ingredientsHint": "Каждый ингредиент с новой строки, например: Мука — 200 г"
 }

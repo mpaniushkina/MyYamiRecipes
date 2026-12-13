@@ -5,6 +5,8 @@ import 'package:flutter_svg/svg.dart';
 import 'package:my_yami_recipes/feature/recipes/presentation/screen/recipe_detail_screen.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../../menu/presentation/screen/special_menu_list_screen.dart';
 import '../../../menu/presentation/screen/weekly_menu_screen.dart';
@@ -25,6 +27,7 @@ class RecipesScreen extends StatefulWidget {
 class _RecipesScreenState extends State<RecipesScreen> {
   final OcrService _ocrService = OcrService();
   late final RecipesBloc _recipesBloc;
+  final TextEditingController _searchController = TextEditingController();
   bool _isScanning = false;
 
   @override
@@ -37,7 +40,13 @@ class _RecipesScreenState extends State<RecipesScreen> {
   @override
   void dispose() {
     _ocrService.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _recipesBloc.add(FilterRecipesEvent(searchQuery: ''));
   }
 
   @override
@@ -45,301 +54,327 @@ class _RecipesScreenState extends State<RecipesScreen> {
     return BlocProvider.value(
       value: _recipesBloc,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(context.l10n.recipesTitle),
-          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.restaurant_menu),
-              tooltip: context.l10n.weeklyMenu,
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => WeeklyMenuScreen(
-                      recipes: _recipesBloc.state.allRecipes,
-                    ),
-                  ),
-                );
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.celebration),
-              tooltip: context.l10n.specialMenu,
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => SpecialMenuListScreen(
-                      recipes: _recipesBloc.state.allRecipes,
-                    ),
-                  ),
-                );
-              },
-            ),
-            //TODO this feature isn't added yet to use AI
-            // IconButton(
-            //   icon: _isScanning
-            //       ? const SizedBox(
-            //     width: 20,
-            //     height: 20,
-            //     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-            //   )
-            //       : const Icon(Icons.document_scanner),
-            //   tooltip: 'Scan',
-            //   onPressed: _isScanning ? null : _handleScanScreenshot,
-            // ),
-            IconButton(
-              icon: _isScanning
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.add_box),
-              tooltip: context.l10n.addRecipe,
-              onPressed: _isScanning ? null : onPasteButtonPressed,
-            ),
-          ],
-        ),
         body: BlocBuilder<RecipesBloc, RecipesState>(
           builder: (context, state) {
             if (state.isLoading) {
               return const Center(child: CircularProgressIndicator());
             }
 
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextField(
-                    decoration: InputDecoration(
-                      labelText: context.l10n.searchByTitle,
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+            return CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  title: Text(context.l10n.recipesTitle),
+                ),
+                SliverToBoxAdapter(child: _buildHeader(context, state)),
+                if (state.filteredRecipes.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: EmptyState(
+                        icon: Icons.search_off,
+                        text: context.l10n.recipesNotFound,
                       ),
-                      filled: true,
-                      fillColor: Theme.of(context).colorScheme.surface,
                     ),
-                    onChanged: (value) {
-                      context.read<RecipesBloc>().add(
-                        FilterRecipesEvent(searchQuery: value),
-                      );
-                    },
+                  )
+                else
+                  SliverList.builder(
+                    itemCount: state.filteredRecipes.length,
+                    itemBuilder: (context, index) =>
+                        _buildRecipeItem(context, state.filteredRecipes[index]),
                   ),
-                ),
-
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 4.0,
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.local_fire_department,
-                        size: 18,
-                        color: Colors.deepOrange,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        state.maxCalories == null
-                            ? context.l10n.caloriesAny
-                            : context.l10n.caloriesUpTo(state.maxCalories!),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      const Spacer(),
-                      if (state.maxCalories != null)
-                        TextButton(
-                          onPressed: () {
-                            context.read<RecipesBloc>().add(
-                              FilterRecipesEvent(clearCalories: true),
-                            );
-                          },
-                          child: Text(context.l10n.resetCalories),
-                        ),
-                    ],
-                  ),
-                ),
-
-                // Extra side padding keeps the slider away from the screen
-                // edges, where the system back-swipe gesture steals the drag.
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32),
-                  child: Slider(
-                    value: (state.maxCalories ?? 100).toDouble(),
-                    min: 100,
-                    max: 3000, // Slider upper bound
-                    divisions: 28, // Step of 100 kcal
-                    label: context.l10n.kcalValue(state.maxCalories ?? 100),
-                    onChanged: (double value) {
-                      context.read<RecipesBloc>().add(
-                        FilterRecipesEvent(maxCalories: value.toInt()),
-                      );
-                    },
-                  ),
-                ),
-
-                SizedBox(
-                  height: 50,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    children: ['Все', ...AppStrings.recipeCategories].map((
-                      categoryName,
-                    ) {
-                      // 'Все' is the internal "all categories" value understood by the bloc.
-                      final bool isSelected = (categoryName == 'Все')
-                          ? (state.selectedCategory == null ||
-                                state.selectedCategory!.isEmpty)
-                          : (state.selectedCategory == categoryName);
-
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
-                        child: ChoiceChip(
-                          label: Text(
-                            categoryName == 'Все'
-                                ? context.l10n.allCategories
-                                : context.l10n.categoryLabel(categoryName),
-                          ),
-                          selected: isSelected,
-                          onSelected: (selected) {
-                            context.read<RecipesBloc>().add(
-                              FilterRecipesEvent(category: categoryName),
-                            );
-                          },
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-
-                Expanded(
-                  child: state.filteredRecipes.isEmpty
-                      ? Center(child: Text(context.l10n.recipesNotFound))
-                      : ListView.builder(
-                          itemCount: state.filteredRecipes.length,
-                          itemBuilder: (context, index) {
-                            final recipe = state.filteredRecipes[index];
-
-                            return Dismissible(
-                              key: Key(recipe.id),
-                              direction: DismissDirection.endToStart,
-                              background: Container(
-                                alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                ),
-                                color: Colors.red,
-                                child: const Icon(
-                                  Icons.delete,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              onDismissed: (direction) {
-                                final bloc = context.read<RecipesBloc>();
-                                // Remember the position in the full list to restore it on undo.
-                                final originalIndex = bloc.state.allRecipes
-                                    .indexWhere((r) => r.id == recipe.id);
-                                bloc.add(DeleteRecipeEvent(recipe.id));
-
-                                ScaffoldMessenger.of(context)
-                                  ..hideCurrentSnackBar()
-                                  ..showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        context.l10n.recipeDeleted(
-                                          recipe.title,
-                                        ),
-                                      ),
-                                      duration: const Duration(seconds: 5),
-                                      // SnackBars with an action persist by default; auto-hide after 5 s.
-                                      persist: false,
-                                      action: SnackBarAction(
-                                        label: context.l10n.undo,
-                                        onPressed: () => bloc.add(
-                                          RestoreRecipeEvent(
-                                            recipe,
-                                            originalIndex < 0
-                                                ? 0
-                                                : originalIndex,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                              },
-                              child: Card(
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                child: ListTile(
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            RecipeDetailScreen(recipe: recipe),
-                                      ),
-                                    );
-                                  },
-                                  onLongPress: () {
-                                    showModalBottomSheet(
-                                      context: context,
-                                      isScrollControlled: true,
-                                      builder: (sheetContext) {
-                                        return BlocProvider.value(
-                                          value: BlocProvider.of<RecipesBloc>(
-                                            context,
-                                          ),
-                                          child: AddRecipeBottomSheet(
-                                            recipeToEdit: recipe,
-                                          ),
-                                        );
-                                      },
-                                    );
-                                  },
-                                  leading: ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: SvgPicture.asset(
-                                      AppStrings.getSvgAssetForCategory(
-                                        recipe.category,
-                                      ),
-                                      width: 48,
-                                      height: 48,
-                                    ),
-                                  ),
-                                  title: Text(
-                                    recipe.title,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    recipe.description.toString(),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  trailing: Text(
-                                    context.l10n.minutesValue(
-                                      recipe.cookingTimeMinutes ?? 0,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
+                // Room for the FAB so it never covers the last card.
+                const SliverToBoxAdapter(child: SizedBox(height: 96)),
               ],
             );
           },
         ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _isScanning ? null : onPasteButtonPressed,
+          icon: _isScanning
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.add),
+          label: Text(context.l10n.addRecipe),
+        ),
+      ),
+    );
+  }
+
+  /// Everything above the recipe list: count, menu shortcuts, search and filters.
+  Widget _buildHeader(BuildContext context, RecipesState state) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text(
+            context.l10n.recipeCount(state.allRecipes.length),
+            style: TextStyle(color: colorScheme.onSurfaceVariant),
+          ),
+        ),
+
+        // Menu shortcuts.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: _QuickActionCard(
+                  icon: Icons.restaurant_menu,
+                  title: context.l10n.weeklyMenu,
+                  color: const Color(0xFFFFE8DC),
+                  iconColor: Colors.deepOrange,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => WeeklyMenuScreen(
+                          recipes: _recipesBloc.state.allRecipes,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _QuickActionCard(
+                  icon: Icons.celebration,
+                  title: context.l10n.specialMenus,
+                  color: const Color(0xFFFCE3EE),
+                  iconColor: const Color(0xFFD81B60),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SpecialMenuListScreen(
+                          recipes: _recipesBloc.state.allRecipes,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+          child: TextField(
+            onTapOutside: hideKeyboard,
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: context.l10n.searchByTitle,
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: state.searchQuery.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: context.l10n.clear,
+                      onPressed: _clearSearch,
+                    ),
+            ),
+            onChanged: (value) {
+              context.read<RecipesBloc>().add(
+                FilterRecipesEvent(searchQuery: value),
+              );
+            },
+          ),
+        ),
+
+        // Calorie filter. The card margin + inner padding keep the slider
+        // away from the screen edges, where the system back-swipe gesture
+        // would steal the drag.
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          decoration: BoxDecoration(
+            color: AppTheme.softFill,
+            borderRadius: BorderRadius.circular(AppTheme.radiusM),
+          ),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 34,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.local_fire_department,
+                      size: 18,
+                      color: Colors.deepOrange,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      state.maxCalories == null
+                          ? context.l10n.caloriesAny
+                          : context.l10n.caloriesUpTo(state.maxCalories!),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (state.maxCalories != null)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          textStyle: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: () {
+                          context.read<RecipesBloc>().add(
+                            FilterRecipesEvent(clearCalories: true),
+                          );
+                        },
+                        child: Text(context.l10n.resetCalories),
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: 24,
+                child: Slider(
+                  // Small inner padding: the panel's own padding already
+                  // keeps the track ~32 px from the screen edges.
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  value: (state.maxCalories ?? 100).toDouble(),
+                  min: 100,
+                  max: 3000, // Slider upper bound
+                  divisions: 28, // Step of 100 kcal
+                  label: context.l10n.kcalValue(state.maxCalories ?? 100),
+                  onChanged: (double value) {
+                    context.read<RecipesBloc>().add(
+                      FilterRecipesEvent(maxCalories: value.toInt()),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Category chips.
+        SizedBox(
+          height: 52,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            children: ['Все', ...AppStrings.recipeCategories].map((
+              categoryName,
+            ) {
+              // 'Все' is the internal "all categories" value understood by the bloc.
+              final bool isAll = categoryName == 'Все';
+              final bool isSelected = isAll
+                  ? (state.selectedCategory == null ||
+                        state.selectedCategory!.isEmpty)
+                  : (state.selectedCategory == categoryName);
+
+              return Padding(
+                padding: const EdgeInsets.only(right: 8.0),
+                child: ChoiceChip(
+                  avatar: isAll
+                      ? null
+                      : SvgPicture.asset(
+                          AppStrings.getSvgAssetForCategory(categoryName),
+                        ),
+                  label: Text(
+                    isAll
+                        ? context.l10n.allCategories
+                        : context.l10n.categoryLabel(categoryName),
+                  ),
+                  selected: isSelected,
+                  onSelected: (selected) {
+                    context.read<RecipesBloc>().add(
+                      FilterRecipesEvent(category: categoryName),
+                    );
+                  },
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRecipeItem(BuildContext context, Recipe recipe) {
+    return Dismissible(
+      key: Key(recipe.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.error,
+          borderRadius: BorderRadius.circular(AppTheme.radiusL),
+        ),
+        child: const Icon(Icons.delete_outline, color: Colors.white),
+      ),
+      onDismissed: (direction) {
+        final bloc = context.read<RecipesBloc>();
+        // Remember the position in the full list to restore it on undo.
+        final originalIndex = bloc.state.allRecipes.indexWhere(
+          (r) => r.id == recipe.id,
+        );
+        bloc.add(DeleteRecipeEvent(recipe.id));
+
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(context.l10n.recipeDeleted(recipe.title)),
+              duration: const Duration(seconds: 5),
+              // SnackBars with an action persist by default; auto-hide after 5 s.
+              persist: false,
+              action: SnackBarAction(
+                label: context.l10n.undo,
+                onPressed: () => bloc.add(
+                  RestoreRecipeEvent(
+                    recipe,
+                    originalIndex < 0 ? 0 : originalIndex,
+                  ),
+                ),
+              ),
+            ),
+          );
+      },
+      child: _RecipeCard(
+        recipe: recipe,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => RecipeDetailScreen(recipe: recipe),
+            ),
+          );
+        },
+        onLongPress: () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            builder: (sheetContext) {
+              return BlocProvider.value(
+                value: BlocProvider.of<RecipesBloc>(context),
+                child: AddRecipeBottomSheet(recipeToEdit: recipe),
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -442,5 +477,141 @@ class _RecipesScreenState extends State<RecipesScreen> {
         });
       }
     }
+  }
+}
+
+/// Compact colored shortcut card on the main screen (weekly / special menus).
+class _QuickActionCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final Color color;
+  final Color iconColor;
+  final VoidCallback onTap;
+
+  const _QuickActionCard({
+    required this.icon,
+    required this.title,
+    required this.color,
+    required this.iconColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(AppTheme.radiusM),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTheme.radiusM),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: iconColor, size: 18),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Recipe list item: category tile, title, short description and meta pills.
+class _RecipeCard extends StatelessWidget {
+  final Recipe recipe;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  const _RecipeCard({
+    required this.recipe,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final description = recipe.description?.trim() ?? '';
+    final minutes = recipe.cookingTimeMinutes ?? 0;
+    final calories = recipe.calories ?? 0;
+
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              CategoryAvatar(category: recipe.category, size: 64),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      recipe.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    if (description.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        description,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    // Zero means "not specified", so such pills are hidden.
+                    if (minutes > 0 || calories > 0) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (minutes > 0)
+                            InfoPill(
+                              icon: Icons.schedule,
+                              text: context.l10n.minutesValue(minutes),
+                            ),
+                          if (calories > 0)
+                            CaloriesPill(text: context.l10n.kcalValue(calories)),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

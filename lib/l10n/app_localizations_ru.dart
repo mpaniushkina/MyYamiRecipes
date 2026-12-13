@@ -434,4 +434,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String foundDishesTitle(String dishes) {
     return 'Найдено $dishes: выберите блюда для меню';
   }
+
+  @override
+  String recipeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count рецепта',
+      many: '$count рецептов',
+      few: '$count рецепта',
+      one: '$count рецепт',
+      zero: 'Пока нет рецептов',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get editRecipe => 'Редактировать рецепт';
+
+  @override
+  String get ingredientsHint =>
+      'Каждый ингредиент с новой строки, например: Мука — 200 г';
 }

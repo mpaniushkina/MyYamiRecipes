@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../../recipes/domain/entities/recipe.dart';
 import '../../../recipes/presentation/screen/recipe_detail_screen.dart';
@@ -213,7 +213,6 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(_menu.name.trim().isEmpty ? context.l10n.newMenu : _menu.name.trim()),
-        backgroundColor: colorScheme.inversePrimary,
         actions: [
           IconButton(
             icon: const Icon(Icons.delete_outline),
@@ -288,6 +287,7 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: TextField(
+            onTapOutside: hideKeyboard,
             controller: _nameController,
             autofocus: widget.isNew,
             textCapitalization: TextCapitalization.sentences,
@@ -295,9 +295,6 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
               labelText: context.l10n.menuName,
               hintText: context.l10n.menuNameHint,
               prefixIcon: const Icon(Icons.edit_note),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              filled: true,
-              fillColor: Theme.of(context).colorScheme.surface,
             ),
             onChanged: (value) => _update(_menu.copyWith(name: value)),
           ),
@@ -343,25 +340,23 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
     return [
       for (final category in categories) ...[
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.fromLTRB(20, 16, 16, 4),
           child: Text(
-            context.l10n.categoryLabel(category),
-            style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.bold),
+            context.l10n.categoryLabel(category).toUpperCase(),
+            style: TextStyle(
+              color: colorScheme.primary,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              letterSpacing: 1,
+            ),
           ),
         ),
         for (final recipe in groups[category]!)
           Card(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: ListTile(
-              leading: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SvgPicture.asset(
-                  AppStrings.getSvgAssetForCategory(recipe.category),
-                  width: 40,
-                  height: 40,
-                ),
-              ),
-              title: Text(recipe.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              contentPadding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+              leading: CategoryAvatar(category: recipe.category, size: 48),
+              title: Text(recipe.title, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
                 '${context.l10n.kcalValue(recipe.calories ?? 0)} · '
                 '${context.l10n.minutesValue(recipe.cookingTimeMinutes ?? 0)}',
@@ -390,15 +385,10 @@ class _EmptyHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 64, 32, 32),
-      child: Column(
-        children: [
-          Icon(icon, size: 64, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(height: 16),
-          Text(text, textAlign: TextAlign.center),
-        ],
-      ),
+    return EmptyState(
+      icon: icon,
+      text: text,
+      padding: const EdgeInsets.fromLTRB(32, 48, 32, 32),
     );
   }
 }

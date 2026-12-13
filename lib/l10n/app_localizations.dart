@@ -721,6 +721,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Found {dishes}: pick the ones for the menu'**
   String foundDishesTitle(String dishes);
+
+  /// No description provided for @recipeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No recipes yet} =1{1 recipe} other{{count} recipes}}'**
+  String recipeCount(int count);
+
+  /// No description provided for @editRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit recipe'**
+  String get editRecipe;
+
+  /// No description provided for @ingredientsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One ingredient per line, e.g. Flour — 200 g'**
+  String get ingredientsHint;
 }
 
 class _AppLocalizationsDelegate

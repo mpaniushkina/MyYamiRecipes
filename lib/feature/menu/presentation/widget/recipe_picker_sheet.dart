@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 
-import '../../../../core/constants/app_strings.dart';
+import '../../../../core/widgets/common_widgets.dart';
 import '../../../recipes/domain/entities/recipe.dart';
 import '../../../../l10n/l10n_helpers.dart';
 
@@ -115,7 +114,6 @@ class _RecipePickerSheetState extends State<RecipePickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final query = _query.trim().toLowerCase();
     final filtered = query.isEmpty
         ? widget.recipes
@@ -128,15 +126,19 @@ class _RecipePickerSheetState extends State<RecipePickerSheet> {
       builder: (_, controller) => Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(widget.title, style: Theme.of(context).textTheme.titleMedium),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: TextField(
+              onTapOutside: hideKeyboard,
               controller: _searchController,
               decoration: InputDecoration(
-                labelText: context.l10n.searchByTitle,
+                hintText: context.l10n.searchByTitle,
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _query.isEmpty
                     ? null
@@ -148,9 +150,6 @@ class _RecipePickerSheetState extends State<RecipePickerSheet> {
                           setState(() => _query = '');
                         },
                       ),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                filled: true,
-                fillColor: colorScheme.surface,
               ),
               onChanged: (value) => setState(() => _query = value),
             ),
@@ -173,12 +172,8 @@ class _RecipePickerSheetState extends State<RecipePickerSheet> {
                       final isSelected = _selected.contains(r.id);
                       return ListTile(
                         selected: isSelected,
-                        leading: SvgPicture.asset(
-                          AppStrings.getSvgAssetForCategory(r.category),
-                          width: 36,
-                          height: 36,
-                        ),
-                        title: Text(r.title),
+                        leading: CategoryAvatar(category: r.category, size: 44),
+                        title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Text(
                           '${context.l10n.categoryLabel(r.category)} · ${context.l10n.kcalValue(r.calories ?? 0)}',
                         ),
