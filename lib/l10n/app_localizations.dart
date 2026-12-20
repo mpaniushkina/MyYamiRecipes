@@ -575,7 +575,7 @@ abstract class AppLocalizations {
   /// Recipe category by internal id
   ///
   /// In en, this message translates to:
-  /// **'{category, select, breakfast{Breakfast} soups{Soups} mains{Main courses} hot{Hot dishes} salads{Salads} desserts{Desserts} bakery{Baking} drinks{Drinks} snacks{Appetizers} other{Other}}'**
+  /// **'{category, select, breakfast{Breakfast} soups{Soups} mains{Main courses} hot{Hot dishes} salads{Salads} desserts{Desserts} bakery{Baking} drinks{Drinks} snacks{Appetizers} preserves{Preserves} other{Other}}'**
   String categoryName(String category);
 
   /// Ingredient unit by internal id

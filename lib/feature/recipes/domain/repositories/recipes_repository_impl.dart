@@ -1,4 +1,8 @@
+import 'dart:ui' show PlatformDispatcher;
+
+import '../../../../l10n/l10n_helpers.dart';
 import '../../../../services/recipe_local_storage.dart';
+import '../../data/default_recipes.dart';
 import '../../data/models/recipe_model.dart';
 import '../../domain/entities/recipe.dart';
 import '../../domain/repositories/recipes_repository.dart';
@@ -16,9 +20,29 @@ class RecipesRepositoryImpl implements RecipesRepository {
     if (!_isInitialized) {
       final models = await RecipeLocalStorage.getRecipes();
       _cachedRecipes = models.map((model) => model.toEntity()).toList();
+      await _addNewDefaultRecipes();
       _isInitialized = true;
       print('DEBUG: Initialized from storage. Loaded: ${_cachedRecipes.length} recipes');
     }
+  }
+
+  /// Appends preinstalled recipes that were never added before (first launch,
+  /// or new ones shipped in an app update) in the device language.
+  /// User recipes are left untouched; deleted defaults don't come back.
+  Future<void> _addNewDefaultRecipes() async {
+    final merged = mergeDefaultRecipes(
+      recipes: _cachedRecipes,
+      seededIds: await RecipeLocalStorage.getSeededDefaultIds(),
+      languageCode: resolveAppLocale(
+        PlatformDispatcher.instance.locales,
+        AppLocalizations.supportedLocales,
+      ).languageCode,
+    );
+    if (merged == null) return;
+    _cachedRecipes = merged.recipes;
+    await _persistCurrentState();
+    // Mark as seeded only after the recipes are saved.
+    await RecipeLocalStorage.saveSeededDefaultIds(merged.seededIds);
   }
 
   @override

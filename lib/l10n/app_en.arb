@@ -102,7 +102,7 @@
   "dishCount": "{count, plural, =1{1 dish} other{{count} dishes}}",
   "@dishCount": {"placeholders": {"count": {"type": "int"}}},
 
-  "categoryName": "{category, select, breakfast{Breakfast} soups{Soups} mains{Main courses} hot{Hot dishes} salads{Salads} desserts{Desserts} bakery{Baking} drinks{Drinks} snacks{Appetizers} other{Other}}",
+  "categoryName": "{category, select, breakfast{Breakfast} soups{Soups} mains{Main courses} hot{Hot dishes} salads{Salads} desserts{Desserts} bakery{Baking} drinks{Drinks} snacks{Appetizers} preserves{Preserves} other{Other}}",
   "@categoryName": {"description": "Recipe category by internal id", "placeholders": {"category": {"type": "String"}}},
   "unitName": "{unit, select, g{g} kg{kg} mg{mg} ml{ml} l{l} tbsp{tbsp} tsp{tsp} pcs{pcs} cup{cup} clove{clove} pinch{pinch} bunch{bunch} can{can} pack{pack} sachet{sachet} slice{slice} piece{piece} wedge{wedge} sprig{sprig} leaf{leaf} head{head} serving{serving} other{}}",
   "@unitName": {"description": "Ingredient unit by internal id", "placeholders": {"unit": {"type": "String"}}},

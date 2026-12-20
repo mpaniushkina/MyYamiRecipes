@@ -48,6 +48,19 @@ class RecipeLocalStorage {
     await prefs.setString(_storageKey, encodedList);
   }
 
+  static const String _seededDefaultsKey = 'seeded_default_recipe_ids';
+
+  /// Ids of preinstalled recipes already added on earlier launches.
+  static Future<Set<String>> getSeededDefaultIds() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(_seededDefaultsKey) ?? const []).toSet();
+  }
+
+  static Future<void> saveSeededDefaultIds(Set<String> ids) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_seededDefaultsKey, ids.toList());
+  }
+
   static Future<void> saveAll(List<RecipeModel> recipes) async {
     final prefs = await SharedPreferences.getInstance();
     final String encodedList = jsonEncode(

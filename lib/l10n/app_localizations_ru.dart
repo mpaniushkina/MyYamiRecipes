@@ -301,6 +301,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'bakery': 'Выпечка',
       'drinks': 'Напитки',
       'snacks': 'Закуски',
+      'preserves': 'Заготовки',
       'other': 'Другое',
     });
     return '$_temp0';

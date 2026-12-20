@@ -11,6 +11,7 @@ class AppStrings {
     'Выпечка',
     'Напитки',
     'Закуски',
+    'Заготовки',
     'Другое',
   ];
 
@@ -24,6 +25,7 @@ class AppStrings {
     'Выпечка': 'assets/icons/categories/bakery.svg',
     'Напитки': 'assets/icons/categories/drinks.svg',
     'Закуски': 'assets/icons/categories/snacks.svg',
+    'Заготовки': 'assets/icons/categories/preserves.svg',
     'Другое': 'assets/icons/categories/other.svg',
   };
 

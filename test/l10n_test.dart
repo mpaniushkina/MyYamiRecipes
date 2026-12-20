@@ -20,6 +20,8 @@ void main() {
   test('stored categories are translated, custom ones kept', () {
     expect(en.categoryLabel('Основные блюда'), 'Main courses');
     expect(en.categoryLabel('Закуски'), 'Appetizers');
+    expect(en.categoryLabel('Заготовки'), 'Preserves');
+    expect(ru.categoryLabel('Заготовки'), 'Заготовки');
     expect(en.categoryLabel('Горячее'), 'Hot dishes');
     expect(ru.categoryLabel('Горячее'), 'Горячее');
     expect(en.categoryLabel(null), 'Other');

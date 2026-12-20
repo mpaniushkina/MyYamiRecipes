@@ -194,6 +194,7 @@ class CategoryColors {
     'Выпечка': Color(0xFFF7E9D7),
     'Напитки': Color(0xFFDDF0F7),
     'Закуски': Color(0xFFEDE7F8),
+    'Заготовки': Color(0xFFE6F2E1),
     'Другое': Color(0xFFF1EEEC),
   };
 

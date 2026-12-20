@@ -299,6 +299,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'bakery': 'Baking',
       'drinks': 'Drinks',
       'snacks': 'Appetizers',
+      'preserves': 'Preserves',
       'other': 'Other',
     });
     return '$_temp0';

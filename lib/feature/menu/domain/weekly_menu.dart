@@ -31,6 +31,9 @@ class DayMenu {
       meals.values.fold(0, (sum, r) => sum + (r?.calories ?? 0));
 }
 
+/// Categories never offered as a meal, even when nothing else matches.
+const Set<String> _notForMeals = {'Напитки', 'Десерты', 'Заготовки'};
+
 class WeeklyMenuGenerator {
   final Random _random;
 
@@ -70,9 +73,9 @@ class WeeklyMenuGenerator {
         .where((r) => type.preferredCategories.contains(r.category))
         .toList();
     if (matching.isNotEmpty) return matching;
-    // No matching categories: use everything except drinks and desserts.
+    // No matching categories: use everything except drinks, desserts and preserves.
     final fallback = recipes
-        .where((r) => r.category != 'Напитки' && r.category != 'Десерты')
+        .where((r) => !_notForMeals.contains(r.category))
         .toList();
     return fallback.isNotEmpty ? fallback : recipes;
   }

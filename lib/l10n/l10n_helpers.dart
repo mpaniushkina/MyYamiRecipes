@@ -30,6 +30,7 @@ const Map<String, String> _categoryIds = {
   'Выпечка': 'bakery',
   'Напитки': 'drinks',
   'Закуски': 'snacks',
+  'Заготовки': 'preserves',
   'Другое': 'other',
 };
 
