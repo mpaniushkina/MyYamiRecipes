@@ -12,6 +12,7 @@ import '../../../menu/presentation/screen/special_menu_list_screen.dart';
 import '../../../menu/presentation/screen/weekly_menu_screen.dart';
 import '../../../../services/analytics_service.dart';
 import '../../../../services/ocr_service.dart';
+import '../../../../services/recipe_share_text.dart';
 import '../../domain/entities/recipe.dart';
 import '../../domain/repositories/recipes_repository_impl.dart';
 import '../bloc/recipes_bloc.dart';
@@ -405,8 +406,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
     );
   }
 
-  /// Opens the add-recipe sheet. If the clipboard has text, it is parsed
-  /// into a prefilled recipe; otherwise an empty form is shown.
+  /// Opens the add-recipe sheet. A recipe shared from the app (see
+  /// [RecipeShareText]) prefills the whole form; any other clipboard text goes
+  /// to the ingredients field as is (title and description are filled in by
+  /// hand); with an empty clipboard the form is empty.
   Future<void> onPasteButtonPressed() async {
     String? clipboardText;
     try {
@@ -417,18 +420,18 @@ class _RecipesScreenState extends State<RecipesScreen> {
     }
     if (!mounted) return;
 
-    // The whole copied text goes to the ingredients field as is;
-    // title and description are filled in by hand.
+    final hasText = clipboardText != null && clipboardText.isNotEmpty;
+    final sharedRecipe = hasText ? RecipeShareText.tryParse(clipboardText) : null;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) {
         return BlocProvider.value(
           value: _recipesBloc,
-          child: AddRecipeBottomSheet(
-            initialIngredientsText:
-                (clipboardText == null || clipboardText.isEmpty) ? null : clipboardText,
-          ),
+          child: sharedRecipe != null
+              ? AddRecipeBottomSheet(recipeToEdit: sharedRecipe, createNewRecipe: true)
+              : AddRecipeBottomSheet(initialIngredientsText: hasText ? clipboardText : null),
         );
       },
     );

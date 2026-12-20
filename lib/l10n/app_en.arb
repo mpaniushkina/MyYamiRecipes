@@ -147,5 +147,7 @@
   "ingredientsHint": "One ingredient per line, e.g. Flour — 200 g",
   "addShoppingItemHint": "Add an item, e.g. Bread or Milk 1 l",
   "shoppingItemExists": "“{item}” is already in the list",
-  "@shoppingItemExists": {"placeholders": {"item": {"type": "String"}}}
+  "@shoppingItemExists": {"placeholders": {"item": {"type": "String"}}},
+  "shareRecipe": "Share recipe",
+  "sharedFromApp": "Shared from the “My Yummy Recipes” app. Copy this message and tap “Add recipe” in the app to save it."
 }

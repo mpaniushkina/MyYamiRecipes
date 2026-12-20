@@ -54,12 +54,16 @@ class AnalyticsService {
 
   // ---------------- Recipes ----------------
 
-  /// [fromClipboard]: the form was prefilled from clipboard text.
-  void recipeAdded({required bool fromClipboard, required String category}) =>
+  /// [source]: `manual`, `clipboard` (raw text) or `shared` (a recipe shared from the app).
+  void recipeAdded({required String source, required String category}) =>
       _report('recipe_added', {
-        'source': fromClipboard ? 'clipboard' : 'manual',
+        'source': source,
         'category': category,
       });
+
+  /// The share sheet was opened for a recipe. Never pass the recipe text.
+  void recipeShared({required String category}) =>
+      _report('recipe_shared', {'category': category});
 
   void recipeEdited() => _report('recipe_edited');
 

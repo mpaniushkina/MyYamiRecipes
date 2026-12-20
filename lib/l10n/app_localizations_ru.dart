@@ -464,4 +464,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String shoppingItemExists(String item) {
     return '«$item» уже есть в списке';
   }
+
+  @override
+  String get shareRecipe => 'Поделиться рецептом';
+
+  @override
+  String get sharedFromApp =>
+      'Отправлено из приложения «My Yummy Recipes». Скопируйте это сообщение и нажмите «Добавить рецепт» в приложении, чтобы сохранить его.';
 }

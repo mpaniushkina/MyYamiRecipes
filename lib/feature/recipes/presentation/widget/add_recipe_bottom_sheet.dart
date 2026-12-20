@@ -239,10 +239,15 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
 
                         context.read<RecipesBloc>().add(AddRecipeEvent(newRecipe));
                         savedRecipe = newRecipe;
-                        // A prefilled "new" recipe can only come from the clipboard.
+                        // A prefilled "new" recipe comes from a shared recipe
+                        // pasted from the clipboard; raw clipboard text only
+                        // fills the ingredients.
                         AnalyticsService.instance.recipeAdded(
-                          fromClipboard: widget.recipeToEdit != null ||
-                              widget.initialIngredientsText != null,
+                          source: widget.recipeToEdit != null
+                              ? 'shared'
+                              : widget.initialIngredientsText != null
+                                  ? 'clipboard'
+                                  : 'manual',
                           category: _selectedCategory,
                         );
                       } else {

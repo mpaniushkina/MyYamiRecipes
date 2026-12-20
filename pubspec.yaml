@@ -51,6 +51,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   yandex_mobileads: ^8.7.0
   appmetrica_plugin: ^4.1.0
+  share_plus: ^13.3.1
 
 
 

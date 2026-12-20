@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/l10n_helpers.dart';
+import '../../../../services/analytics_service.dart';
+import '../../../../services/recipe_share_text.dart';
 import '../../domain/entities/recipe.dart';
 import '../bloc/recipes_bloc.dart';
 import '../widget/add_recipe_bottom_sheet.dart';
@@ -37,6 +40,21 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     setState(() => recipe = updated);
   }
 
+  /// Opens the system share sheet with the recipe as readable text that the
+  /// app can parse back when pasted (see [RecipeShareText]).
+  Future<void> _shareRecipe(BuildContext buttonContext) async {
+    final box = buttonContext.findRenderObject() as RenderBox?;
+    final text = RecipeShareText.build(recipe, context.l10n);
+    AnalyticsService.instance.recipeShared(category: recipe.category ?? '');
+    await SharePlus.instance.share(
+      ShareParams(
+        text: text,
+        subject: recipe.title,
+        sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bloc = widget.recipesBloc;
@@ -53,6 +71,14 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             expandedHeight: 220,
             backgroundColor: tint,
             actions: [
+              Builder(
+                // Own context so the share sheet can anchor to this button (iPad).
+                builder: (buttonContext) => IconButton(
+                  icon: const Icon(Icons.share_outlined),
+                  tooltip: context.l10n.shareRecipe,
+                  onPressed: () => _shareRecipe(buttonContext),
+                ),
+              ),
               if (bloc != null)
                 IconButton(
                   icon: const Icon(Icons.edit_outlined),

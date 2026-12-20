@@ -751,6 +751,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'“{item}” is already in the list'**
   String shoppingItemExists(String item);
+
+  /// No description provided for @shareRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Share recipe'**
+  String get shareRecipe;
+
+  /// No description provided for @sharedFromApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared from the “My Yummy Recipes” app. Copy this message and tap “Add recipe” in the app to save it.'**
+  String get sharedFromApp;
 }
 
 class _AppLocalizationsDelegate

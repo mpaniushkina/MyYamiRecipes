@@ -459,4 +459,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String shoppingItemExists(String item) {
     return '“$item” is already in the list';
   }
+
+  @override
+  String get shareRecipe => 'Share recipe';
+
+  @override
+  String get sharedFromApp =>
+      'Shared from the “My Yummy Recipes” app. Copy this message and tap “Add recipe” in the app to save it.';
 }
