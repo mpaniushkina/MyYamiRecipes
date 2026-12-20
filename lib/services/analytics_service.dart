@@ -104,5 +104,10 @@ class AnalyticsService {
   void productsPicked({required int products, required int matched}) =>
       _report('products_picked', {'products': products, 'matched': matched});
 
+  /// A shopping item was added by hand. [menu]: `weekly` / `special`.
+  /// Never pass the item text.
+  void shoppingItemAdded({required String menu}) =>
+      _report('shopping_item_added', {'menu': menu});
+
   void interstitialShown() => _report('interstitial_shown');
 }

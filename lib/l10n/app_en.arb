@@ -144,5 +144,8 @@
   "recipeCount": "{count, plural, =0{No recipes yet} =1{1 recipe} other{{count} recipes}}",
   "@recipeCount": {"placeholders": {"count": {"type": "int"}}},
   "editRecipe": "Edit recipe",
-  "ingredientsHint": "One ingredient per line, e.g. Flour — 200 g"
+  "ingredientsHint": "One ingredient per line, e.g. Flour — 200 g",
+  "addShoppingItemHint": "Add an item, e.g. Bread or Milk 1 l",
+  "shoppingItemExists": "“{item}” is already in the list",
+  "@shoppingItemExists": {"placeholders": {"item": {"type": "String"}}}
 }

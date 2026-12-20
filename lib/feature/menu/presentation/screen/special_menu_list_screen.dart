@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -5,6 +7,7 @@ import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../../../services/analytics_service.dart';
 import '../../../recipes/domain/entities/recipe.dart';
+import '../../../recipes/presentation/bloc/recipes_bloc.dart';
 import '../../data/special_menu_storage.dart';
 import '../../domain/special_menu.dart';
 import '../widget/summary_bar.dart';
@@ -13,9 +16,10 @@ import 'special_menu_screen.dart';
 /// List of saved special-occasion menus (at most [SpecialMenuStorage.maxMenus]).
 /// To create a new one when the limit is reached, the user must delete one first.
 class SpecialMenuListScreen extends StatefulWidget {
-  final List<Recipe> recipes;
+  /// Source of the current recipes; the screen refreshes when a recipe is edited.
+  final RecipesBloc recipesBloc;
 
-  const SpecialMenuListScreen({super.key, required this.recipes});
+  const SpecialMenuListScreen({super.key, required this.recipesBloc});
 
   @override
   State<SpecialMenuListScreen> createState() => _SpecialMenuListScreenState();
@@ -25,8 +29,10 @@ class _SpecialMenuListScreenState extends State<SpecialMenuListScreen> {
   List<SpecialMenu> _menus = [];
   bool _isLoading = true;
 
-  late final Map<String, Recipe> _recipesById = {
-    for (final r in widget.recipes) r.id: r,
+  late final StreamSubscription<RecipesState> _recipesSubscription;
+
+  Map<String, Recipe> get _recipesById => {
+    for (final r in widget.recipesBloc.state.allRecipes) r.id: r,
   };
 
   bool get _isFull => _menus.length >= SpecialMenuStorage.maxMenus;
@@ -36,6 +42,16 @@ class _SpecialMenuListScreenState extends State<SpecialMenuListScreen> {
     super.initState();
     AnalyticsService.instance.specialMenusOpened();
     _reload();
+    // Menu cards show dish titles and calories, so refresh on recipe edits.
+    _recipesSubscription = widget.recipesBloc.stream.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _recipesSubscription.cancel();
+    super.dispose();
   }
 
   Future<void> _reload() async {
@@ -57,7 +73,7 @@ class _SpecialMenuListScreenState extends State<SpecialMenuListScreen> {
     final deleted = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => SpecialMenuScreen(menu: menu, recipes: widget.recipes, isNew: isNew),
+        builder: (_) => SpecialMenuScreen(menu: menu, recipesBloc: widget.recipesBloc, isNew: isNew),
       ),
     );
     await _reload();

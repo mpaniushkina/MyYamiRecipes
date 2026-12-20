@@ -1,17 +1,45 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../domain/entities/recipe.dart';
+import '../bloc/recipes_bloc.dart';
+import '../widget/add_recipe_bottom_sheet.dart';
 
-class RecipeDetailScreen extends StatelessWidget {
+class RecipeDetailScreen extends StatefulWidget {
   final Recipe recipe;
 
-  const RecipeDetailScreen({super.key, required this.recipe});
+  /// When given, the AppBar shows an «Edit» button that saves via this bloc.
+  /// Screens without access to the recipes bloc (e.g. menus) omit it.
+  final RecipesBloc? recipesBloc;
+
+  const RecipeDetailScreen({super.key, required this.recipe, this.recipesBloc});
+
+  @override
+  State<RecipeDetailScreen> createState() => _RecipeDetailScreenState();
+}
+
+class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
+  late Recipe recipe = widget.recipe;
+
+  Future<void> _editRecipe(RecipesBloc bloc) async {
+    final updated = await showModalBottomSheet<Recipe>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => BlocProvider.value(
+        value: bloc,
+        child: AddRecipeBottomSheet(recipeToEdit: recipe),
+      ),
+    );
+    if (!mounted || updated == null) return;
+    setState(() => recipe = updated);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final bloc = widget.recipesBloc;
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     final tint = CategoryColors.tint(recipe.category);
@@ -24,6 +52,14 @@ class RecipeDetailScreen extends StatelessWidget {
             pinned: true,
             expandedHeight: 220,
             backgroundColor: tint,
+            actions: [
+              if (bloc != null)
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  tooltip: context.l10n.editRecipe,
+                  onPressed: () => _editRecipe(bloc),
+                ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               background: ColoredBox(
                 color: tint,

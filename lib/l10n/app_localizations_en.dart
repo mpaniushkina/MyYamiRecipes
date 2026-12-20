@@ -451,4 +451,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ingredientsHint => 'One ingredient per line, e.g. Flour — 200 g';
+
+  @override
+  String get addShoppingItemHint => 'Add an item, e.g. Bread or Milk 1 l';
+
+  @override
+  String shoppingItemExists(String item) {
+    return '“$item” is already in the list';
+  }
 }

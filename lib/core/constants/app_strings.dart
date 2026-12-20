@@ -23,6 +23,7 @@ class AppStrings {
     'Десерты': 'assets/icons/categories/dessert.svg',
     'Выпечка': 'assets/icons/categories/bakery.svg',
     'Напитки': 'assets/icons/categories/drinks.svg',
+    'Закуски': 'assets/icons/categories/snacks.svg',
     'Другое': 'assets/icons/categories/other.svg',
   };
 

@@ -739,6 +739,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'One ingredient per line, e.g. Flour — 200 g'**
   String get ingredientsHint;
+
+  /// No description provided for @addShoppingItemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an item, e.g. Bread or Milk 1 l'**
+  String get addShoppingItemHint;
+
+  /// No description provided for @shoppingItemExists.
+  ///
+  /// In en, this message translates to:
+  /// **'“{item}” is already in the list'**
+  String shoppingItemExists(String item);
 }
 
 class _AppLocalizationsDelegate

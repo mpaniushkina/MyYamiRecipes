@@ -1,4 +1,5 @@
 import '../../recipes/domain/entities/recipe.dart';
+import '../../recipes/domain/ingredient_parser.dart';
 
 class ShoppingItem {
   final String name;
@@ -6,15 +7,22 @@ class ShoppingItem {
   final double? amount;
   final List<String> rawAmounts;
 
+  /// The line as the user typed it, for items added by hand rather than
+  /// collected from recipes. Such items are not merged and can be removed.
+  final String? customText;
+
   const ShoppingItem({
     required this.name,
     required this.unit,
     required this.amount,
     required this.rawAmounts,
+    this.customText,
   });
 
+  bool get isCustom => customText != null;
+
   /// Stable key used to persist the "bought" checkmark.
-  String get key => shoppingKey(name, unit);
+  String get key => customText != null ? customShoppingKey(customText!) : shoppingKey(name, unit);
 
   /// Amount without unit: summed number ("1500", "0,5") or the distinct raw
   /// amounts joined with " + " ("по вкусу + 1"). Empty if unknown.
@@ -35,6 +43,32 @@ class ShoppingItem {
 
 String shoppingKey(String name, String unit) =>
     '${name.trim().toLowerCase()}|${unit.trim().toLowerCase()}';
+
+/// Key of a hand-added item; the prefix keeps it apart from recipe items.
+String customShoppingKey(String text) => 'custom|${text.trim().toLowerCase()}';
+
+/// Hand-added shopping lines ("Хлеб", "Молоко 1 л") → items, newest first.
+/// Each line is split into name/amount/unit by [IngredientParser].
+List<ShoppingItem> buildCustomShoppingItems(Iterable<String> lines) {
+  return lines
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty)
+      .toList()
+      .reversed
+      .map(_customItem)
+      .toList();
+}
+
+ShoppingItem _customItem(String line) {
+  final parsed = IngredientParser.parse(line);
+  return ShoppingItem(
+    name: parsed.name.isEmpty ? line : parsed.name,
+    unit: parsed.unit,
+    amount: null,
+    rawAmounts: [parsed.amount],
+    customText: line,
+  );
+}
 
 /// Merges ingredients of all [recipes] into one alphabetical shopping list.
 /// Weights are converted to grams and volumes to millilitres first, so

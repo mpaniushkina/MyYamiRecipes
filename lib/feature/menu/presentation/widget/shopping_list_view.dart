@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../domain/shopping_list.dart';
 import 'summary_bar.dart';
 
 /// Checklist of products with a "bought N of M" progress header.
 /// Checked items move from the main list into the «Куплено» section at the bottom.
+/// A field on top lets the user add own items (shown first, removable).
 class ShoppingListView extends StatelessWidget {
   final List<ShoppingItem> items;
   final Set<String> checkedKeys;
   final void Function(String key, bool checked) onToggle;
   final VoidCallback onClearChecked;
+
+  /// Adds a hand-typed line ("Хлеб", "Молоко 1 л") to the list.
+  final void Function(String text) onAddItem;
+
+  /// Removes a hand-added item ([ShoppingItem.isCustom]).
+  final void Function(ShoppingItem item) onRemoveItem;
+
   /// Shown when there are no items; defaults to "no ingredients".
   final String? emptyText;
 
@@ -20,24 +29,44 @@ class ShoppingListView extends StatelessWidget {
     required this.checkedKeys,
     required this.onToggle,
     required this.onClearChecked,
+    required this.onAddItem,
+    required this.onRemoveItem,
     this.emptyText,
   });
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final addField = _AddItemField(onAdd: onAddItem);
 
     if (items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(emptyText ?? context.l10n.noIngredientsInRecipes, textAlign: TextAlign.center),
-        ),
+      return Column(
+        children: [
+          addField,
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  emptyText ?? context.l10n.noIngredientsInRecipes,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+        ],
       );
     }
 
     final toBuy = items.where((i) => !checkedKeys.contains(i.key)).toList();
     final bought = items.where((i) => checkedKeys.contains(i.key)).toList();
+
+    Widget tile(ShoppingItem item, bool checked) => _ShoppingItemTile(
+          item: item,
+          checked: checked,
+          onToggle: onToggle,
+          onRemove: item.isCustom ? () => onRemoveItem(item) : null,
+        );
 
     return Column(
       children: [
@@ -53,10 +82,11 @@ class ShoppingListView extends StatelessWidget {
             backgroundColor: colorScheme.surfaceContainerHighest,
           ),
         ),
-        const SizedBox(height: 8),
+        addField,
         Expanded(
           child: ListView(
             padding: const EdgeInsets.only(bottom: 16),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
               if (toBuy.isEmpty)
                 Padding(
@@ -73,7 +103,7 @@ class ShoppingListView extends StatelessWidget {
                     ],
                   ),
                 ),
-              for (final item in toBuy) _ShoppingItemTile(item: item, checked: false, onToggle: onToggle),
+              for (final item in toBuy) tile(item, false),
               if (bought.isNotEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
@@ -94,7 +124,7 @@ class ShoppingListView extends StatelessWidget {
                     ],
                   ),
                 ),
-                for (final item in bought) _ShoppingItemTile(item: item, checked: true, onToggle: onToggle),
+                for (final item in bought) tile(item, true),
               ],
             ],
           ),
@@ -104,17 +134,99 @@ class ShoppingListView extends StatelessWidget {
   }
 }
 
+/// Text field with an «add» button; submits on the keyboard action too and
+/// keeps focus so several items can be typed in a row.
+class _AddItemField extends StatefulWidget {
+  final void Function(String text) onAdd;
+
+  const _AddItemField({required this.onAdd});
+
+  @override
+  State<_AddItemField> createState() => _AddItemFieldState();
+}
+
+class _AddItemFieldState extends State<_AddItemField> {
+  final _controller = TextEditingController();
+  final _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // Rebuild to enable/disable the add button.
+    _controller.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
+    widget.onAdd(text);
+    _controller.clear();
+    _focusNode.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasText = _controller.text.trim().isNotEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: TextField(
+        controller: _controller,
+        focusNode: _focusNode,
+        onTapOutside: hideKeyboard,
+        textCapitalization: TextCapitalization.sentences,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        decoration: InputDecoration(
+          hintText: context.l10n.addShoppingItemHint,
+          prefixIcon: const Icon(Icons.add_shopping_cart),
+          suffixIcon: IconButton(
+            icon: const Icon(Icons.add_circle),
+            tooltip: context.l10n.addIngredient,
+            color: Theme.of(context).colorScheme.primary,
+            onPressed: hasText ? _submit : null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ShoppingItemTile extends StatelessWidget {
   final ShoppingItem item;
   final bool checked;
   final void Function(String key, bool checked) onToggle;
 
-  const _ShoppingItemTile({required this.item, required this.checked, required this.onToggle});
+  /// Set for hand-added items only.
+  final VoidCallback? onRemove;
+
+  const _ShoppingItemTile({
+    required this.item,
+    required this.checked,
+    required this.onToggle,
+    this.onRemove,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final quantity = context.l10n.quantity(item.amountText, item.unit);
+    final quantityText = quantity.isEmpty
+        ? null
+        : Text(
+            quantity,
+            style: TextStyle(
+              color: checked ? colorScheme.outline : colorScheme.primary,
+              fontWeight: FontWeight.bold,
+            ),
+          );
 
     return Card(
       // Keyed by product so Flutter doesn't reuse a tile's state across sections.
@@ -135,14 +247,19 @@ class _ShoppingItemTile extends StatelessWidget {
             color: checked ? colorScheme.outline : null,
           ),
         ),
-        secondary: quantity.isEmpty
-            ? null
-            : Text(
-                quantity,
-                style: TextStyle(
-                  color: checked ? colorScheme.outline : colorScheme.primary,
-                  fontWeight: FontWeight.bold,
-                ),
+        secondary: onRemove == null
+            ? quantityText
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ?quantityText,
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: context.l10n.delete,
+                    color: colorScheme.outline,
+                    onPressed: onRemove,
+                  ),
+                ],
               ),
       ),
     );

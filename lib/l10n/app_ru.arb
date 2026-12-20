@@ -114,5 +114,7 @@
   "foundDishesTitle": "Найдено {dishes}: выберите блюда для меню",
   "recipeCount": "{count, plural, =0{Пока нет рецептов} one{{count} рецепт} few{{count} рецепта} many{{count} рецептов} other{{count} рецепта}}",
   "editRecipe": "Редактировать рецепт",
-  "ingredientsHint": "Каждый ингредиент с новой строки, например: Мука — 200 г"
+  "ingredientsHint": "Каждый ингредиент с новой строки, например: Мука — 200 г",
+  "addShoppingItemHint": "Добавить покупку, например: Хлеб или Молоко 1 л",
+  "shoppingItemExists": "«{item}» уже есть в списке"
 }

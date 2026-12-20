@@ -38,4 +38,14 @@ void main() {
       'Мука: 1500 г',
     ]);
   });
+
+  test('hand-added items: parsed, newest first, own keys', () {
+    final items = buildCustomShoppingItems(['Хлеб', '  ', 'Молоко 1 л']);
+    expect(items.map((i) => i.name), ['Молоко', 'Хлеб']);
+    expect(items.first.amountText, '1');
+    expect(items.first.unit, 'л');
+    expect(items.every((i) => i.isCustom), isTrue);
+    expect(items.last.key, customShoppingKey('Хлеб'));
+    expect(items.last.key, isNot(shoppingKey('Хлеб', '')));
+  });
 }

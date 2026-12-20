@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_strings.dart';
@@ -5,6 +7,7 @@ import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../../../services/analytics_service.dart';
 import '../../../recipes/domain/entities/recipe.dart';
+import '../../../recipes/presentation/bloc/recipes_bloc.dart';
 import '../../../recipes/presentation/screen/recipe_detail_screen.dart';
 import '../../data/special_menu_storage.dart';
 import '../../domain/ingredient_search.dart';
@@ -51,13 +54,15 @@ Future<bool> confirmDeleteSpecialMenu(BuildContext context, SpecialMenu menu) as
 /// Pops with `true` if the menu was deleted.
 class SpecialMenuScreen extends StatefulWidget {
   final SpecialMenu menu;
-  final List<Recipe> recipes;
+
+  /// Source of the current recipes; dishes refresh when a recipe is edited.
+  final RecipesBloc recipesBloc;
   final bool isNew;
 
   const SpecialMenuScreen({
     super.key,
     required this.menu,
-    required this.recipes,
+    required this.recipesBloc,
     this.isNew = false,
   });
 
@@ -71,8 +76,12 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
   late final TextEditingController _nameController =
       TextEditingController(text: widget.menu.name);
 
-  late final Map<String, Recipe> _recipesById = {
-    for (final r in widget.recipes) r.id: r,
+  late StreamSubscription<RecipesState> _recipesSubscription;
+
+  List<Recipe> get _recipes => widget.recipesBloc.state.allRecipes;
+
+  Map<String, Recipe> get _recipesById => {
+    for (final r in _recipes) r.id: r,
   };
 
   late SpecialMenu _menu = widget.menu.copyWith(
@@ -90,10 +99,15 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) setState(() {});
     });
+    // Show edited recipes (title, calories, ingredients) right away.
+    _recipesSubscription = widget.recipesBloc.stream.listen((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
+    _recipesSubscription.cancel();
     _tabController.dispose();
     _nameController.dispose();
     super.dispose();
@@ -107,7 +121,7 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
   }
 
   Future<void> _addDishes() async {
-    final sorted = List.of(widget.recipes)
+    final sorted = List.of(_recipes)
       ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 
     final selected = await RecipePickerSheet.pickMany(
@@ -135,11 +149,11 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
   /// Lets the user hand-pick, among recipes containing at least one of the
   /// picked products (and not yet in the menu), which ones to add.
   Future<void> _addByProducts() async {
-    final ingredients = await IngredientPickerSheet.pick(context, recipes: widget.recipes);
+    final ingredients = await IngredientPickerSheet.pick(context, recipes: _recipes);
     if (ingredients == null || !mounted) return;
 
     final current = _menu.recipeIds.toSet();
-    final matched = recipesWithAnyIngredient(widget.recipes, ingredients);
+    final matched = recipesWithAnyIngredient(_recipes, ingredients);
     AnalyticsService.instance.productsPicked(
       products: ingredients.length,
       matched: matched.length,
@@ -191,6 +205,25 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
   }
 
   void _clearChecked() => _update(_menu.copyWith(checkedProducts: {}));
+
+  void _addCustomItem(String text) {
+    final key = customShoppingKey(text);
+    if (_menu.customItems.any((e) => customShoppingKey(e) == key)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(context.l10n.shoppingItemExists(text))));
+      return;
+    }
+    _update(_menu.copyWith(customItems: [..._menu.customItems, text]));
+    AnalyticsService.instance.shoppingItemAdded(menu: 'special');
+  }
+
+  void _removeCustomItem(ShoppingItem item) {
+    _update(_menu.copyWith(
+      customItems: _menu.customItems.where((e) => customShoppingKey(e) != item.key).toList(),
+      checkedProducts: {..._menu.checkedProducts}..remove(item.key),
+    ));
+  }
 
   /// "Done" action: confirms the menu is composed, may show an ad, then returns to the list.
   Future<void> _finishMenu() async {
@@ -250,17 +283,23 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
         children: [
           _buildDishesTab(context),
           ShoppingListView(
-            items: buildShoppingList(_selectedRecipes),
+            items: [
+              // Hand-added items first, so a new one is visible right away.
+              ...buildCustomShoppingItems(_menu.customItems),
+              ...buildShoppingList(_selectedRecipes),
+            ],
             checkedKeys: _menu.checkedProducts,
             onToggle: _setChecked,
             onClearChecked: _clearChecked,
+            onAddItem: _addCustomItem,
+            onRemoveItem: _removeCustomItem,
             emptyText: _menu.recipeIds.isEmpty
                 ? context.l10n.addDishesForGroceries
                 : null,
           ),
         ],
       ),
-      floatingActionButton: _tabController.index == 0 && widget.recipes.isNotEmpty
+      floatingActionButton: _tabController.index == 0 && _recipes.isNotEmpty
           ? Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -311,7 +350,7 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
             onChanged: (value) => _update(_menu.copyWith(name: value)),
           ),
         ),
-        if (widget.recipes.isEmpty)
+        if (_recipes.isEmpty)
           _EmptyHint(
             icon: Icons.menu_book,
             text: context.l10n.addRecipesFirst,
@@ -382,7 +421,7 @@ class _SpecialMenuScreenState extends State<SpecialMenuScreen>
                 AnalyticsService.instance.recipeOpened(source: 'special_menu');
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipe: recipe)),
+                  MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipe: recipe, recipesBloc: widget.recipesBloc)),
                 );
               },
             ),

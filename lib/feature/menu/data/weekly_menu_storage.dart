@@ -10,7 +10,14 @@ class SavedWeeklyMenu {
   final List<DayMenu> menu;
   final Set<String> checkedProducts;
 
-  const SavedWeeklyMenu({required this.menu, required this.checkedProducts});
+  /// Shopping items added by hand, in the order they were added.
+  final List<String> customItems;
+
+  const SavedWeeklyMenu({
+    required this.menu,
+    required this.checkedProducts,
+    this.customItems = const [],
+  });
 }
 
 /// Persists the weekly menu in SharedPreferences.
@@ -41,14 +48,22 @@ class WeeklyMenuStorage {
           .map((e) => e as String)
           .toSet();
 
-      return SavedWeeklyMenu(menu: days, checkedProducts: checked);
+      final custom = (data['custom'] as List<dynamic>? ?? const [])
+          .map((e) => e as String)
+          .toList();
+
+      return SavedWeeklyMenu(menu: days, checkedProducts: checked, customItems: custom);
     } catch (e) {
       debugPrint('Error weekly menu reading: $e');
       return null;
     }
   }
 
-  static Future<void> save(List<DayMenu> menu, Set<String> checkedProducts) async {
+  static Future<void> save(
+    List<DayMenu> menu,
+    Set<String> checkedProducts,
+    List<String> customItems,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
     final data = {
       'days': [
@@ -56,6 +71,7 @@ class WeeklyMenuStorage {
           {for (final type in MealType.values) type.name: day[type]?.id},
       ],
       'checked': checkedProducts.toList(),
+      'custom': customItems,
     };
     await prefs.setString(_storageKey, jsonEncode(data));
   }

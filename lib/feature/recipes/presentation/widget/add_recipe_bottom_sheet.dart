@@ -15,7 +15,16 @@ class AddRecipeBottomSheet extends StatefulWidget {
   final Recipe? recipeToEdit;
   final bool? createNewRecipe;
 
-  const AddRecipeBottomSheet({super.key, this.recipeToEdit, this.createNewRecipe});
+  /// Raw text (e.g. from the clipboard) to put into the ingredients field of a
+  /// new recipe as is. Each line is parsed into an ingredient on save.
+  final String? initialIngredientsText;
+
+  const AddRecipeBottomSheet({
+    super.key,
+    this.recipeToEdit,
+    this.createNewRecipe,
+    this.initialIngredientsText,
+  });
 
   @override
   State<AddRecipeBottomSheet> createState() => _AddRecipeBottomSheetState();
@@ -72,7 +81,10 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
     if (_ingredientsInitialized) return;
     _ingredientsInitialized = true;
     final recipe = widget.recipeToEdit;
-    if (recipe == null) return;
+    if (recipe == null) {
+      _ingredientsController.text = widget.initialIngredientsText ?? '';
+      return;
+    }
 
     final l10n = context.l10n;
     // "Name — amount unit" per line with localized units;
@@ -207,6 +219,7 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                   label: Text(context.l10n.saveRecipe),
                   onPressed: () {
                     if (_formKey.currentState!.validate()) {
+                      final Recipe savedRecipe;
                       if (widget.createNewRecipe == true || widget.recipeToEdit == null) {
                         final newRecipe = Recipe(
                           id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -225,9 +238,11 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                         );
 
                         context.read<RecipesBloc>().add(AddRecipeEvent(newRecipe));
-                        // A prefilled "new" recipe can only come from the clipboard parser.
+                        savedRecipe = newRecipe;
+                        // A prefilled "new" recipe can only come from the clipboard.
                         AnalyticsService.instance.recipeAdded(
-                          fromClipboard: widget.recipeToEdit != null,
+                          fromClipboard: widget.recipeToEdit != null ||
+                              widget.initialIngredientsText != null,
                           category: _selectedCategory,
                         );
                       } else {
@@ -247,9 +262,11 @@ class _AddRecipeBottomSheetState extends State<AddRecipeBottomSheet> {
                           steps: widget.recipeToEdit?.steps,
                         );
                         context.read<RecipesBloc>().add(UpdateRecipeEvent(updatedRecipe));
+                        savedRecipe = updatedRecipe;
                         AnalyticsService.instance.recipeEdited();
                       }
-                      Navigator.pop(context);
+                      // The caller (e.g. the detail screen) may show the saved data.
+                      Navigator.pop(context, savedRecipe);
                     }
                   },
               ),

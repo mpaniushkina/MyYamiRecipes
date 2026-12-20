@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -6,6 +8,7 @@ import '../../../../core/widgets/common_widgets.dart';
 import '../../../../l10n/l10n_helpers.dart';
 import '../../../../services/analytics_service.dart';
 import '../../../recipes/domain/entities/recipe.dart';
+import '../../../recipes/presentation/bloc/recipes_bloc.dart';
 import '../../../recipes/presentation/screen/recipe_detail_screen.dart';
 import '../../data/weekly_menu_storage.dart';
 import '../../domain/ingredient_search.dart';
@@ -18,9 +21,10 @@ import '../widget/shopping_list_view.dart';
 import '../widget/summary_bar.dart';
 
 class WeeklyMenuScreen extends StatefulWidget {
-  final List<Recipe> recipes;
+  /// Source of the current recipes; the screen refreshes when a recipe is edited.
+  final RecipesBloc recipesBloc;
 
-  const WeeklyMenuScreen({super.key, required this.recipes});
+  const WeeklyMenuScreen({super.key, required this.recipesBloc});
 
   @override
   State<WeeklyMenuScreen> createState() => _WeeklyMenuScreenState();
@@ -30,17 +34,46 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
   final WeeklyMenuGenerator _generator = WeeklyMenuGenerator();
   List<DayMenu> _menu = [];
   final Set<String> _checkedProducts = {};
+  final List<String> _customItems = [];
   bool _isLoading = true;
+
+  late final StreamSubscription<RecipesState> _recipesSubscription;
+
+  List<Recipe> get _recipes => widget.recipesBloc.state.allRecipes;
 
   @override
   void initState() {
     super.initState();
     AnalyticsService.instance.weeklyMenuOpened();
     _loadMenu();
+    _recipesSubscription = widget.recipesBloc.stream.listen((_) => _refreshRecipes());
+  }
+
+  @override
+  void dispose() {
+    _recipesSubscription.cancel();
+    super.dispose();
+  }
+
+  /// Replaces dishes in the week with their current versions (e.g. after a
+  /// recipe was edited from the detail screen). Ids stay the same, so nothing
+  /// needs to be saved.
+  void _refreshRecipes() {
+    if (!mounted) return;
+    final byId = {for (final r in _recipes) r.id: r};
+    setState(() {
+      _menu = [
+        for (final day in _menu)
+          DayMenu({
+            for (final entry in day.meals.entries)
+              entry.key: entry.value == null ? null : (byId[entry.value!.id] ?? entry.value),
+          }),
+      ];
+    });
   }
 
   Future<void> _loadMenu() async {
-    final saved = await WeeklyMenuStorage.load(widget.recipes);
+    final saved = await WeeklyMenuStorage.load(_recipes);
     if (!mounted) return;
 
     if (saved == null) {
@@ -55,16 +88,19 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
         _checkedProducts
           ..clear()
           ..addAll(saved.checkedProducts);
+        _customItems
+          ..clear()
+          ..addAll(saved.customItems);
       });
     }
     setState(() => _isLoading = false);
   }
 
-  void _save() => WeeklyMenuStorage.save(_menu, _checkedProducts);
+  void _save() => WeeklyMenuStorage.save(_menu, _checkedProducts, _customItems);
 
   void _generate() {
     setState(() {
-      _menu = _generator.generate(widget.recipes);
+      _menu = _generator.generate(_recipes);
       _checkedProducts.clear();
     });
     _save();
@@ -73,10 +109,10 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
   /// Regenerates the week from recipes the user hand-picks among those
   /// that contain at least one picked product.
   Future<void> _generateFromProducts() async {
-    final ingredients = await IngredientPickerSheet.pick(context, recipes: widget.recipes);
+    final ingredients = await IngredientPickerSheet.pick(context, recipes: _recipes);
     if (ingredients == null || !mounted) return;
 
-    final matched = recipesWithAnyIngredient(widget.recipes, ingredients);
+    final matched = recipesWithAnyIngredient(_recipes, ingredients);
     AnalyticsService.instance.productsPicked(
       products: ingredients.length,
       matched: matched.length,
@@ -167,6 +203,25 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
     _save();
   }
 
+  void _addCustomItem(String text) {
+    final key = customShoppingKey(text);
+    if (_customItems.any((e) => customShoppingKey(e) == key)) {
+      _showSnackBar(context.l10n.shoppingItemExists(text));
+      return;
+    }
+    setState(() => _customItems.add(text));
+    _save();
+    AnalyticsService.instance.shoppingItemAdded(menu: 'weekly');
+  }
+
+  void _removeCustomItem(ShoppingItem item) {
+    setState(() {
+      _customItems.removeWhere((e) => customShoppingKey(e) == item.key);
+      _checkedProducts.remove(item.key);
+    });
+    _save();
+  }
+
   void _showSnackBar(String text) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -200,10 +255,10 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
             IconButton(
               icon: const Icon(Icons.shopping_basket_outlined),
               tooltip: context.l10n.menuFromProducts,
-              onPressed: !_isLoading && widget.recipes.isNotEmpty ? _generateFromProducts : null,
+              onPressed: !_isLoading && _recipes.isNotEmpty ? _generateFromProducts : null,
             ),
             _RegenerateButton(
-              enabled: !_isLoading && widget.recipes.isNotEmpty,
+              enabled: !_isLoading && _recipes.isNotEmpty,
               onLongPress: _onRegenerateLongPress,
               onTap: _onRegenerateTap,
             ),
@@ -217,7 +272,7 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
         ),
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
-            : widget.recipes.isEmpty
+            : _recipes.isEmpty
             ? const _EmptyState()
             : TabBarView(
                 children: [
@@ -325,7 +380,7 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
               _setMeal(
                 dayIndex,
                 type,
-                _generator.randomFor(type, widget.recipes, except: recipe),
+                _generator.randomFor(type, _recipes, except: recipe),
               );
               AnalyticsService.instance.weeklyMealReplaced(mode: 'random');
             },
@@ -343,7 +398,7 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
               AnalyticsService.instance.recipeOpened(source: 'weekly_menu');
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipe: recipe)),
+                MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipe: recipe, recipesBloc: widget.recipesBloc)),
               );
             },
     );
@@ -351,7 +406,7 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
 
   Future<void> _pickRecipe(BuildContext context, int dayIndex, MealType type) async {
     final current = _menu[dayIndex][type];
-    final sorted = List.of(widget.recipes)
+    final sorted = List.of(_recipes)
       ..sort((a, b) {
         final pa = type.preferredCategories.contains(a.category) ? 0 : 1;
         final pb = type.preferredCategories.contains(b.category) ? 0 : 1;
@@ -375,10 +430,16 @@ class _WeeklyMenuScreenState extends State<WeeklyMenuScreen> {
 
   Widget _buildShoppingTab(BuildContext context) {
     return ShoppingListView(
-      items: buildShoppingList(_menu.allRecipes),
+      items: [
+        // Hand-added items first, so a new one is visible right away.
+        ...buildCustomShoppingItems(_customItems),
+        ...buildShoppingList(_menu.allRecipes),
+      ],
       checkedKeys: _checkedProducts,
       onToggle: _setChecked,
       onClearChecked: _clearChecked,
+      onAddItem: _addCustomItem,
+      onRemoveItem: _removeCustomItem,
     );
   }
 }

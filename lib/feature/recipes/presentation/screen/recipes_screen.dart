@@ -11,7 +11,6 @@ import '../../../../l10n/l10n_helpers.dart';
 import '../../../menu/presentation/screen/special_menu_list_screen.dart';
 import '../../../menu/presentation/screen/weekly_menu_screen.dart';
 import '../../../../services/analytics_service.dart';
-import '../../../../services/local_recipe_parser_service.dart';
 import '../../../../services/ocr_service.dart';
 import '../../domain/entities/recipe.dart';
 import '../../domain/repositories/recipes_repository_impl.dart';
@@ -139,7 +138,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       context,
                       MaterialPageRoute(
                         builder: (_) => WeeklyMenuScreen(
-                          recipes: _recipesBloc.state.allRecipes,
+                          recipesBloc: _recipesBloc,
                         ),
                       ),
                     );
@@ -158,7 +157,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       context,
                       MaterialPageRoute(
                         builder: (_) => SpecialMenuListScreen(
-                          recipes: _recipesBloc.state.allRecipes,
+                          recipesBloc: _recipesBloc,
                         ),
                       ),
                     );
@@ -314,20 +313,9 @@ class _RecipesScreenState extends State<RecipesScreen> {
   }
 
   Widget _buildRecipeItem(BuildContext context, Recipe recipe) {
-    return Dismissible(
-      key: Key(recipe.id),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.error,
-          borderRadius: BorderRadius.circular(AppTheme.radiusL),
-        ),
-        child: const Icon(Icons.delete_outline, color: Colors.white),
-      ),
-      onDismissed: (direction) {
+    return _SwipeToRevealDelete(
+      key: ValueKey(recipe.id),
+      onDelete: () {
         final bloc = context.read<RecipesBloc>();
         // Remember the position in the full list to restore it on undo.
         final originalIndex = bloc.state.allRecipes.indexWhere(
@@ -366,7 +354,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => RecipeDetailScreen(recipe: recipe),
+              builder: (_) => RecipeDetailScreen(
+                recipe: recipe,
+                recipesBloc: _recipesBloc,
+              ),
             ),
           );
         },
@@ -426,10 +417,8 @@ class _RecipesScreenState extends State<RecipesScreen> {
     }
     if (!mounted) return;
 
-    final Recipe? recipe = (clipboardText == null || clipboardText.isEmpty)
-        ? null
-        : LocalRecipeParserService.parse(clipboardText);
-
+    // The whole copied text goes to the ingredients field as is;
+    // title and description are filled in by hand.
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -437,8 +426,8 @@ class _RecipesScreenState extends State<RecipesScreen> {
         return BlocProvider.value(
           value: _recipesBloc,
           child: AddRecipeBottomSheet(
-            recipeToEdit: recipe,
-            createNewRecipe: true,
+            initialIngredientsText:
+                (clipboardText == null || clipboardText.isEmpty) ? null : clipboardText,
           ),
         );
       },
@@ -539,6 +528,138 @@ class _QuickActionCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Swiping the child to the left reveals a red «Delete» button; the item is
+/// deleted only when that button is tapped. Tapping the child while the
+/// button is shown (or swiping back) closes it.
+class _SwipeToRevealDelete extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onDelete;
+
+  const _SwipeToRevealDelete({
+    super.key,
+    required this.child,
+    required this.onDelete,
+  });
+
+  @override
+  State<_SwipeToRevealDelete> createState() => _SwipeToRevealDeleteState();
+}
+
+class _SwipeToRevealDeleteState extends State<_SwipeToRevealDelete>
+    with SingleTickerProviderStateMixin {
+  /// How far the card slides to the left when the button is open.
+  static const double _revealWidth = 104;
+
+  /// Width of the button itself (the rest is the gap next to the card).
+  static const double _buttonWidth = 88;
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 200),
+  );
+
+  bool get _isOpen => _controller.value > 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _open() => _controller.animateTo(1, curve: Curves.easeOut);
+
+  void _close() => _controller.animateTo(0, curve: Curves.easeOut);
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    // Dragging left (negative delta) opens.
+    _controller.value -= (details.primaryDelta ?? 0) / _revealWidth;
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity < -300) {
+      _open();
+    } else if (velocity > 300) {
+      _close();
+    } else if (_controller.value > 0.5) {
+      _open();
+    } else {
+      _close();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragUpdate: _onDragUpdate,
+      onHorizontalDragEnd: _onDragEnd,
+      child: AnimatedBuilder(
+        animation: _controller,
+        child: widget.child,
+        builder: (context, child) {
+          return Stack(
+            children: [
+              // The button is built only while revealed, so it never peeks out
+              // from behind the card's rounded corners.
+              if (_isOpen)
+                Positioned(
+                  // Same insets as the card margin from the theme.
+                  top: 6,
+                  bottom: 6,
+                  right: 16,
+                  width: _buttonWidth,
+                  child: Opacity(
+                    opacity: _controller.value,
+                    child: Material(
+                      color: colorScheme.error,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusL),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () {
+                          _controller.value = 0;
+                          widget.onDelete();
+                        },
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.delete_outline, color: colorScheme.onError),
+                            const SizedBox(height: 4),
+                            Text(
+                              context.l10n.delete,
+                              style: TextStyle(
+                                color: colorScheme.onError,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Transform.translate(
+                offset: Offset(-_controller.value * _revealWidth, 0),
+                child: _isOpen
+                    // While open, a tap on the card just closes the button.
+                    ? GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _close,
+                        child: IgnorePointer(child: child),
+                      )
+                    : child,
+              ),
+            ],
+          );
+        },
       ),
     );
   }

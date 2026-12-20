@@ -455,4 +455,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ingredientsHint =>
       'Каждый ингредиент с новой строки, например: Мука — 200 г';
+
+  @override
+  String get addShoppingItemHint =>
+      'Добавить покупку, например: Хлеб или Молоко 1 л';
+
+  @override
+  String shoppingItemExists(String item) {
+    return '«$item» уже есть в списке';
+  }
 }
