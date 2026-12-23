@@ -20,7 +20,8 @@ workflows:
       - name: Unit tests
         script: |
           flutter test test/ingredient_parser_test.dart test/local_recipe_parser_service_test.dart \
-            test/shopping_list_test.dart test/l10n_test.dart test/ingredient_search_test.dart
+            test/shopping_list_test.dart test/l10n_test.dart test/ingredient_search_test.dart \
+            test/recipe_share_text_test.dart test/default_recipes_test.dart
       - name: Install pods
         script: cd ios && pod install
       - name: Build iOS without signing
@@ -46,6 +47,11 @@ workflows:
     scripts:
       - name: Get packages
         script: flutter pub get
+      - name: Unit tests
+        script: |
+          flutter test test/ingredient_parser_test.dart test/local_recipe_parser_service_test.dart \
+            test/shopping_list_test.dart test/l10n_test.dart test/ingredient_search_test.dart \
+            test/recipe_share_text_test.dart test/default_recipes_test.dart
       - name: Install pods
         script: cd ios && pod install
       - name: Apply signing profiles
